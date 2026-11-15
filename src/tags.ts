@@ -59,6 +59,8 @@ export const FULL_STACK = "Full Stack";
 export const MOBILE_DEVELOPMENT = "Mobile Development";
 export const WEB_DEVELOPMENT = "Web Development";
 export const TEAMWORK = "Teamwork";
+export const DESIGN = "Design";
+export const OPEN_SOURCE = "Open Source";
 
 // Content & Documentation
 export const TUTORIAL = "Tutorial";

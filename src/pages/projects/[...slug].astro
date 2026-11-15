@@ -42,6 +42,15 @@ const relatedContent =
 const linkedPosition = project.data.workPosition
   ? getWorkPositionById(allWork, project.data.workPosition)
   : null;
+
+// "https://github.com/<owner>/<repo>" → { owner, repo }, when latestRelease is set
+const releaseMatch =
+  project.data.latestRelease && project.data.repoURL
+    ? project.data.repoURL.match(/github\.com\/([^/]+)\/([^/#?]+)/)
+    : null;
+const releaseRepo = releaseMatch
+  ? { owner: releaseMatch[1], repo: releaseMatch[2] }
+  : null;
 ---
 
 <PageLayout title={project.data.title} description={project.data.description}>
@@ -97,9 +106,9 @@ const linkedPosition = project.data.workPosition
           )}
         </nav>
       )}
-      {normalizeEntryId(project) === "pulse-notch" && (
+      {releaseRepo && (
         <div class="animate text-xs text-cloud-dark dark:text-cloud-light">
-          <LatestGitHubRelease owner="paugarcia32" repo="pulse-notch" />
+          <LatestGitHubRelease owner={releaseRepo.owner} repo={releaseRepo.repo} />
         </div>
       )}
       {project.data.tags && project.data.tags.length > 0 && (

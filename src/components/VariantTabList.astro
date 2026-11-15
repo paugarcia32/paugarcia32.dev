@@ -1,0 +1,28 @@
+---
+/**
+ * Pill tabs for switching between theme variants. Pair with panels that use
+ * data-variant-panel and with initVariantTabs() from @lib/variant-tabs.
+ */
+interface Props {
+  variants: { id: string; label: string }[];
+  label: string;
+}
+
+const { variants, label } = Astro.props;
+---
+
+<div class="mb-3 flex items-center gap-1" role="tablist" aria-label={label}>
+  {
+    variants.map((variant, i) => (
+      <button
+        type="button"
+        role="tab"
+        data-variant-tab={variant.id}
+        aria-selected={i === 0 ? "true" : "false"}
+        class="rounded-full px-3 py-1 text-xs font-medium transition-colors text-cloud-dark dark:text-cloud-light hover:text-slate-dark dark:hover:text-ivory-light aria-selected:bg-black/5 aria-selected:text-slate-dark dark:aria-selected:bg-white/10 dark:aria-selected:text-ivory-light"
+      >
+        {variant.label}
+      </button>
+    ))
+  }
+</div>

@@ -1,0 +1,102 @@
+---
+/**
+ * ThemedCode: a code sample highlighted with a specific VSCode/Shiki theme,
+ * one panel per variant behind tabs. Unlike regular code blocks, it ignores
+ * the site's own syntax theme so a colour theme can be shown as it really is.
+ */
+import { Code } from "astro:components";
+import VariantTabList from "@components/VariantTabList.astro";
+
+interface ThemeJson {
+  name?: string;
+  colors?: Record<string, string>;
+  tokenColors?: unknown[];
+}
+
+interface Variant {
+  /** "dark" / "light", matched against the site theme */
+  id: string;
+  label: string;
+  /** A VSCode colour theme, which Shiki accepts as is */
+  theme: ThemeJson;
+}
+
+interface Props {
+  code: string;
+  lang: string;
+  filename?: string;
+  variants: Variant[];
+}
+
+const { code, lang, filename, variants } = Astro.props;
+
+const panels = variants.map((variant) => {
+  const colors = variant.theme.colors ?? {};
+  return {
+    ...variant,
+    background: colors["editor.background"] ?? "#1b1a18",
+    foreground: colors["editor.foreground"] ?? "#e8e6dc",
+    muted:
+      colors.descriptionForeground ??
+      colors["editorLineNumber.foreground"] ??
+      "#8a877d",
+    border:
+      colors["widget.border"] ?? colors["editorGroup.border"] ?? "transparent",
+  };
+});
+---
+
+<div class="themed-code not-prose my-8" data-variant-tabs>
+  <VariantTabList variants={variants} label="Code theme variant" />
+
+  {
+    panels.map((panel, i) => (
+      <div
+        role="tabpanel"
+        data-variant-panel={panel.id}
+        hidden={i !== 0}
+        class="themed-code-panel overflow-hidden rounded-xl"
+        style={`--tc-bg:${panel.background};--tc-fg:${panel.foreground};--tc-muted:${panel.muted};--tc-border:${panel.border};`}
+      >
+        <div class="flex items-center gap-1.5 px-4 py-2.5 themed-code-bar">
+          <span class="size-2.5 rounded-full" style="background:#d16a6f;" />
+          <span class="size-2.5 rounded-full" style="background:#d5a65e;" />
+          <span class="size-2.5 rounded-full" style="background:#99a874;" />
+          {filename && <span class="ml-3 font-mono text-[0.7rem] themed-code-filename">{filename}</span>}
+          <span class="ml-auto text-[0.7rem] themed-code-filename">{panel.label}</span>
+        </div>
+        <Code code={code} lang={lang as any} theme={panel.theme as any} />
+      </div>
+    ))
+  }
+</div>
+
+<style>
+  .themed-code-panel {
+    background: var(--tc-bg);
+    color: var(--tc-fg);
+    border: 1px solid var(--tc-border);
+  }
+
+  .themed-code-bar {
+    border-bottom: 1px solid var(--tc-border);
+  }
+
+  .themed-code-filename {
+    color: var(--tc-muted);
+  }
+
+  /* Override the site-wide code block style so the theme shows unaltered. */
+  .themed-code-panel :global(.astro-code) {
+    background-color: var(--tc-bg) !important;
+    border: 0;
+    border-radius: 0;
+    margin: 0 !important;
+  }
+</style>
+
+<script>
+  import { initVariantTabs } from "@lib/variant-tabs";
+
+  document.addEventListener("astro:page-load", initVariantTabs);
+</script>

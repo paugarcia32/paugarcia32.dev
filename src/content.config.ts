@@ -1,7 +1,7 @@
 import { defineCollection } from "astro:content";
-import * as TAGS from "@tags";
-import type { Tag } from "@tags";
 import { validateTagSlugs } from "@lib/utils";
+import type { Tag } from "@tags";
+import * as TAGS from "@tags";
 import { glob } from "astro/loaders";
 import { z } from "astro/zod";
 
@@ -32,17 +32,23 @@ const ddmmyyyyDate = z.string().transform((val, ctx) => {
   return z.NEVER;
 });
 
-const positionSchema = z.object({
-  type: z.literal("position"),
-  role: z.string(),
-  dateStart: ddmmyyyyDate,
-  dateEnd: z.union([ddmmyyyyDate, z.literal("Present")]),
-  description: z.string(),
-  tags: z.array(tagEnum).optional(),
-}).refine((data) => typeof data.dateEnd === "string" || data.dateEnd >= data.dateStart, {
-  message: "End date must not precede start date",
-  path: ["dateEnd"],
-});
+const positionSchema = z
+  .object({
+    type: z.literal("position"),
+    role: z.string(),
+    dateStart: ddmmyyyyDate,
+    dateEnd: z.union([ddmmyyyyDate, z.literal("Present")]),
+    description: z.string(),
+    tags: z.array(tagEnum).optional(),
+  })
+  .refine(
+    (data) =>
+      typeof data.dateEnd === "string" || data.dateEnd >= data.dateStart,
+    {
+      message: "End date must not precede start date",
+      path: ["dateEnd"],
+    },
+  );
 
 const blog = defineCollection({
   loader: glob({ pattern: "**/index.{md,mdx}", base: "./src/content/blog" }),
@@ -50,7 +56,7 @@ const blog = defineCollection({
     title: z.string(),
     description: z.string(),
     date: z.coerce.date(),
-      draft: z.boolean().default(false),
+    draft: z.boolean().default(false),
     tags: z.array(tagEnum).optional(),
   }),
 });
@@ -65,7 +71,7 @@ const work = defineCollection({
       description: z.string().optional(),
       logo: z.string().optional(),
     }),
-      positionSchema,
+    positionSchema,
   ]),
 });
 
@@ -81,8 +87,13 @@ const projects = defineCollection({
     draft: z.boolean().default(false),
     demoURL: z.url().optional(),
     repoURL: z.url().optional(),
+    /** Show the latest GitHub release of repoURL under the title */
+    latestRelease: z.boolean().default(false),
     tags: z.array(tagEnum).optional(),
-    workPosition: z.string().regex(/^[a-z0-9-]+\/[a-z0-9-]+$/).optional(),
+    workPosition: z
+      .string()
+      .regex(/^[a-z0-9-]+\/[a-z0-9-]+$/)
+      .optional(),
   }),
 });
 

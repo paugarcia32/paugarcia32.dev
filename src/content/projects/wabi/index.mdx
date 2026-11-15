@@ -1,0 +1,104 @@
+---
+title: "Wabi"
+description: "A minimal, calm and warm colour theme, in dark and light, for editors and terminals."
+date: "Nov 15, 2026"
+repoURL: "https://github.com/paugarcia32/wabi"
+latestRelease: true
+tags: ["Design", "Open Source", "NodeJs"]
+---
+import ColorPalette from "../../../components/ColorPalette.astro";
+import FeatureGrid from "../../../components/FeatureGrid.astro";
+import ThemedCode from "../../../components/ThemedCode.astro";
+import { wabiPalette } from "./palette";
+import wabiDark from "./wabi-dark.json";
+import wabiLight from "./wabi-light.json";
+import obsidianScreenshot from "./obsidian.webp";
+
+export const sample = `// Wabi: calm, warm, minimal
+import { readFile } from "node:fs/promises";
+
+type Variant = "dark" | "light";
+const MAX_RETRIES = 3;
+
+/** Load a theme file and parse it. */
+export async function loadTheme(name: string, variant: Variant): Promise<Theme> {
+  const path = \`themes/\${name}-\${variant}.json\`;
+  const raw = await readFile(path, "utf8");
+  if (!raw) throw new Error("theme not found");
+  return JSON.parse(raw) as Theme;
+}`;
+
+## Project Overview
+
+Wabi is a colour theme for the tools I use every day: Zed, VSCode, Cursor, Obsidian and Alacritty. It comes in two variants, **Wabi Dark** and **Wabi Light**, and every port is generated from a single palette file, so the colours match across apps.
+
+The name comes from *wabi-sabi*, the Japanese idea of finding beauty in what is simple, quiet and imperfect. The theme follows that idea: warm neutrals, one calm background shared by the whole window, and a handful of muted accents around a clay orange. Accents carry meaning (errors, warnings, git changes, syntax roles) instead of decorating the screen.
+
+The code below uses the actual VSCode theme files from the repository, highlighted by the same engine that colours code blocks on this site.
+
+<ThemedCode
+  code={sample}
+  lang="ts"
+  filename="theme.ts"
+  variants={[
+    { id: "dark", label: "Wabi Dark", theme: wabiDark },
+    { id: "light", label: "Wabi Light", theme: wabiLight },
+  ]}
+/>
+
+It started from the warm neutrals and clay orange of the Anthropic brand colours, the same ones this site uses, with Gruvbox and Monokai as references for syntax colours and Catppuccin as the model for organising a theme across many apps.
+
+---
+
+## Palette
+
+Each variant has six background levels, five text levels and seven accents, plus a brighter version of each accent. The light variant darkens the accents of the dark one so every text colour keeps at least 4.5:1 contrast against the background (WCAG AA). Click a swatch to copy its hex value.
+
+<ColorPalette variants={wabiPalette} />
+
+---
+
+## Where to Get It
+
+Every port ships both variants. The latest version of each one is attached to the [latest GitHub release](https://github.com/paugarcia32/wabi/releases/latest).
+
+| App | How to install |
+|-----|----------------|
+| Obsidian | Community theme store: search **Wabi** in *Settings → Appearance → Themes* |
+| VSCode / Cursor | Download the `.vsix` from the release and run *Extensions: Install from VSIX* |
+| Zed | Unzip the Zed package from the release and run *zed: install dev extension* on it |
+| Alacritty | Download `wabi-alacritty-dark.toml` or `wabi-alacritty-light.toml` and import it from `alacritty.toml` |
+
+Obsidian was the first port to reach an official store. It follows the app's own light and dark switch, so one install covers both variants.
+
+<figure>
+  <img src={obsidianScreenshot.src} alt="An Obsidian note styled with Wabi Dark" width={obsidianScreenshot.width} height={obsidianScreenshot.height} loading="lazy" class="mx-auto w-full max-w-md rounded-lg border border-black/10 dark:border-white/10" />
+  <figcaption class="text-center">Wabi Dark in Obsidian.</figcaption>
+</figure>
+
+In Zed and VSCode, both themes can be paired with the system appearance, so the editor switches variant with the OS. The next steps are a Neovim port and publishing to the Zed extension registry, the VS Marketplace and Open VSX, so every editor can install Wabi from its own store.
+
+---
+
+## How It's Built
+
+Every colour of both variants lives in `palette/palette.json`. A small Node.js script, `generator/build.js`, reads it and renders the templates of every port and every image in the README: logo, palette strips and code previews. Generated files are never edited by hand. A colour change means editing the palette and running the build again.
+
+<FeatureGrid
+  columns={3}
+  items={[
+    { icon: "circle-stack", title: "One palette", description: "A single JSON file holds every colour of both variants." },
+    { icon: "bolt", title: "Zero dependencies", description: "The generator runs on plain Node.js, with no packages to install." },
+    { icon: "shield-check", title: "Contrast check", description: "Each build reports the contrast ratio of every text colour against the background." },
+  ]}
+/>
+
+The build also has a `--check` mode that prints the contrast report without writing any file. A new port is a folder in `ports/` with a `.tmpl` template; the repository includes a style guide that says what each colour is for and a guide to creating a port.
+
+| Layer | Technology |
+|-------|-----------|
+| Palette | JSON |
+| Generator | Node.js, no dependencies |
+| Ports | Zed, VSCode / Cursor, Obsidian, Alacritty |
+| Packaging | vsce, PowerShell release scripts |
+| Distribution | GitHub Releases, Obsidian community themes |

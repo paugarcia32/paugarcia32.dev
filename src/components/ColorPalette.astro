@@ -1,0 +1,127 @@
+---
+import VariantTabList from "@components/VariantTabList.astro";
+
+/**
+ * ColorPalette — shows a theme palette with a variant switcher (e.g. dark / light).
+ * Each variant renders on its own background, so swatches are seen in context.
+ * Clicking a swatch copies its hex value. The initial variant follows the site theme.
+ */
+
+interface Swatch {
+  name: string;
+  hex: string;
+}
+
+interface SwatchGroup {
+  label: string;
+  colors: Swatch[];
+}
+
+interface Variant {
+  /** Identifier, also used to match the site theme ("dark" / "light") */
+  id: string;
+  label: string;
+  /** Page background of the variant */
+  background: string;
+  /** Main text colour of the variant */
+  foreground: string;
+  /** Muted text colour for labels */
+  muted: string;
+  /** Border colour for swatches */
+  border: string;
+  groups: SwatchGroup[];
+}
+
+interface Props {
+  variants: Variant[];
+}
+
+const { variants } = Astro.props;
+---
+
+<div class="color-palette not-prose my-8" data-color-palette data-variant-tabs>
+  <VariantTabList variants={variants} label="Palette variant" />
+
+  {
+    variants.map((variant, i) => (
+      <div
+        role="tabpanel"
+        data-variant-panel={variant.id}
+        hidden={i !== 0}
+        class="rounded-xl p-4 sm:p-5 border border-black/10 dark:border-white/10"
+        style={`background:${variant.background};color:${variant.foreground};`}
+      >
+        <div class="flex flex-col gap-5">
+          {variant.groups.map((group) => (
+            <div>
+              <p
+                class="mb-2 text-[0.65rem] uppercase tracking-widest"
+                style={`color:${variant.muted};`}
+              >
+                {group.label}
+              </p>
+              <ul class="grid grid-cols-3 gap-2 sm:grid-cols-7">
+                {group.colors.map((color) => (
+                  <li>
+                    <button
+                      type="button"
+                      data-copy-hex={color.hex}
+                      title={`Copy ${color.hex}`}
+                      class="group w-full text-left"
+                    >
+                      <span
+                        class="block h-12 w-full rounded-md transition-transform group-hover:-translate-y-0.5"
+                        style={`background:${color.hex};box-shadow:inset 0 0 0 1px ${variant.border};`}
+                      />
+                      <span class="mt-1.5 block truncate text-[0.7rem] font-medium">
+                        {color.name}
+                      </span>
+                      <span
+                        class="block font-mono text-[0.65rem] tabular-nums"
+                        style={`color:${variant.muted};`}
+                        data-hex-label
+                      >
+                        {color.hex}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </div>
+    ))
+  }
+</div>
+
+<script>
+  import { initVariantTabs } from "@lib/variant-tabs";
+
+  function initCopyButtons() {
+    for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy-hex]")) {
+      if (button.dataset.copyReady) continue;
+      button.dataset.copyReady = "true";
+      button.addEventListener("click", async () => {
+        const hex = button.dataset.copyHex ?? "";
+        const label = button.querySelector<HTMLElement>("[data-hex-label]");
+        try {
+          await navigator.clipboard.writeText(hex);
+          if (label) {
+            label.textContent = "copied";
+            setTimeout(() => {
+              label.textContent = hex;
+            }, 1200);
+          }
+        } catch {
+          // Clipboard unavailable: the hex value stays visible to copy by hand.
+        }
+      });
+    }
+  }
+
+  document.addEventListener("astro:page-load", () => {
+    initVariantTabs();
+    initCopyButtons();
+  });
+</script>
