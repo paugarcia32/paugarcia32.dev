@@ -1,0 +1,29 @@
+---
+type Props = {
+  duration: string;
+  ongoingSince?: Date;
+};
+
+const { duration, ongoingSince } = Astro.props;
+// Local Y-M-D, not ISO: avoids the start month shifting in the visitor's timezone
+const since = ongoingSince
+  ? `${ongoingSince.getFullYear()}-${ongoingSince.getMonth() + 1}-${ongoingSince.getDate()}`
+  : undefined;
+---
+
+<div class="text-sm opacity-75" data-ongoing-since={since}>{duration}</div>
+
+<script>
+  import { formatDuration } from "@lib/duration";
+
+  // The page is static: refresh ongoing durations so they don't freeze at build time
+  function refreshDurations() {
+    for (const el of document.querySelectorAll<HTMLElement>("[data-ongoing-since]")) {
+      const [year, month, day] = (el.dataset.ongoingSince ?? "").split("-").map(Number);
+      if (!year || !month || !day) continue;
+      el.textContent = formatDuration(new Date(year, month - 1, day), new Date());
+    }
+  }
+
+  document.addEventListener("astro:page-load", refreshDurations);
+</script>

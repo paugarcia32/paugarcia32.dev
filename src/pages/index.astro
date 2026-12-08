@@ -8,6 +8,7 @@ import Link from "@components/Link.astro";
 import LinkedInCard from "@components/LinkedInCard.astro";
 import ProfileCard from "@components/ProfileCard.astro";
 import ProjectCard from "@components/ProjectCard.astro";
+import WorkDuration from "@components/WorkDuration.astro";
 import { HOME, SITE, SOCIALS } from "@consts";
 import { getVisibleBlog, getVisibleProjects } from "@lib/content";
 import PageLayout from "@layouts/PageLayout.astro";
@@ -149,9 +150,7 @@ const SHOW_TABLE_HEADERS = false; // Toggle to show/hide column headers on homep
         <ul class="flex flex-col space-y-8">
           {work.map((entry) => (
             <li>
-              <div class="text-sm opacity-75">
-                {entry.totalDuration}
-              </div>
+              <WorkDuration duration={entry.totalDuration} ongoingSince={entry.ongoingSince} />
               <CompanyCard
                 company={entry.company}
                 url={entry.url}

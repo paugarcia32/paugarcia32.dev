@@ -2,6 +2,7 @@ import type { CollectionEntry } from "astro:content";
 import type * as Types from "@types";
 import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { formatDuration } from "./duration";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -100,26 +101,8 @@ export function getTotalDuration(
   // Convert endDate to Date object if it's a string (like "Present")
   const endDate =
     typeof latestEnd === "string" ? new Date() : new Date(latestEnd);
-  const startDate = new Date(earliestStart);
 
-  // Calculate the difference in months
-  const yearsDiff = endDate.getFullYear() - startDate.getFullYear();
-  const monthsDiff = endDate.getMonth() - startDate.getMonth();
-  const totalMonths = yearsDiff * 12 + monthsDiff;
-
-  const years = Math.floor(totalMonths / 12);
-  const months = totalMonths % 12;
-
-  // Format the output in English
-  const parts: string[] = [];
-  if (years > 0) {
-    parts.push(`${years} year${years > 1 ? "s" : ""}`);
-  }
-  if (months > 0) {
-    parts.push(`${months} month${months > 1 ? "s" : ""}`);
-  }
-
-  return parts.length > 0 ? parts.join(" and ") : "Less than a month";
+  return formatDuration(new Date(earliestStart), endDate);
 }
 
 export type WorkPosition = CollectionEntry<"work"> & {
@@ -139,6 +122,8 @@ export interface CompanyWithPositions {
   positions: WorkPosition[];
   sortedPositions: WorkPosition[];
   totalDuration: string;
+  /** Set while a position is ongoing, so the client can refresh totalDuration */
+  ongoingSince?: Date;
 }
 
 export function groupPositionsByCompany(
@@ -198,6 +183,9 @@ export function groupPositionsByCompany(
             dateEnd: p.data.dateEnd,
           })),
         ),
+        ongoingSince: sortedPositions.some((p) => typeof p.data.dateEnd === "string")
+          ? new Date(Math.min(...sortedPositions.map((p) => p.data.dateStart.valueOf())))
+          : undefined,
       };
     })
     .sort((a, b) => {
