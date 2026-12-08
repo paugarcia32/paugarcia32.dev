@@ -1,4 +1,6 @@
 ---
+import Icon from "@components/Icon.astro";
+
 interface Props {
   owner: string;
   repo: string;
@@ -7,13 +9,16 @@ interface Props {
 const { owner, repo } = Astro.props;
 ---
 
-<span data-latest-release data-owner={owner} data-repo={repo} hidden>
+<span data-latest-release data-owner={owner} data-repo={repo} class="hidden">
   <a
     href={`https://github.com/${owner}/${repo}/releases/latest`}
     target="_blank"
     rel="noopener noreferrer"
-    class="hover:text-slate-dark hover:underline dark:hover:text-ivory-light"
-  ></a>
+    class="inline-flex items-center gap-1.5 text-cloud-dark dark:text-cloud-light hover:text-slate-dark dark:hover:text-ivory-light transition-colors duration-300 ease-in-out"
+  >
+    <Icon name="tag" size={14} class="shrink-0 translate-y-px" />
+    <span data-release-tag></span>
+  </a>
 </span>
 
 <script>
@@ -28,11 +33,14 @@ const { owner, repo } = Astro.props;
 
         const release: { tag_name?: string; html_url?: string } = await response.json();
         const link = container.querySelector("a");
-        if (!link || !release.tag_name || !release.html_url) continue;
+        const tag = container.querySelector("[data-release-tag]");
+        if (!link || !tag || !release.tag_name || !release.html_url) continue;
 
         link.href = release.html_url;
-        link.textContent = `Latest release: ${release.tag_name}`;
-        container.hidden = false;
+        link.title = `Latest release: ${release.tag_name}`;
+        tag.textContent = release.tag_name;
+        // flex (not inline) so the pill centres with its neighbours in a flex row
+        container.classList.replace("hidden", "flex");
       } catch {
         // Keep the release label hidden if GitHub is unavailable.
       }

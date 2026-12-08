@@ -4,7 +4,7 @@ import ArrowCard from "@components/ArrowCard.astro";
 import BackToPrev from "@components/BackToPrev.astro";
 import Container from "@components/Container.astro";
 import FormattedDate from "@components/FormattedDate.astro";
-import Link from "@components/Link.astro";
+import Icon from "@components/Icon.astro";
 import LatestGitHubRelease from "@components/LatestGitHubRelease.astro";
 import TagList from "@components/TagList.astro";
 import PageLayout from "@layouts/PageLayout.astro";
@@ -51,6 +51,9 @@ const releaseMatch =
 const releaseRepo = releaseMatch
   ? { owner: releaseMatch[1], repo: releaseMatch[2] }
   : null;
+
+const headerLinkClass =
+  "inline-flex items-center gap-1.5 text-cloud-dark dark:text-cloud-light hover:text-slate-dark dark:hover:text-ivory-light transition-colors duration-300 ease-in-out";
 ---
 
 <PageLayout title={project.data.title} description={project.data.description}>
@@ -90,26 +93,23 @@ const releaseRepo = releaseMatch
         {project.data.description}
       </div>
       {(project.data.demoURL || project.data.repoURL) && (
-        <nav class="animate flex gap-1">
-          {project.data.demoURL && (
-            <Link href={project.data.demoURL} external>
-              demo
-            </Link>
-          )}
-          {project.data.demoURL && project.data.repoURL && (
-            <span>/</span>
-          )}
+        <nav class="animate flex flex-wrap items-center gap-x-4 gap-y-2 pt-1 text-sm">
           {project.data.repoURL && (
-            <Link href={project.data.repoURL} external>
+            <a href={project.data.repoURL} target="_blank" rel="noopener noreferrer" class={headerLinkClass}>
+              <Icon name={project.data.repoURL.includes("github.com") ? "github" : "link"} size={14} class="shrink-0 translate-y-px" />
               repo
-            </Link>
+            </a>
+          )}
+          {project.data.demoURL && (
+            <a href={project.data.demoURL} target="_blank" rel="noopener noreferrer" class={headerLinkClass}>
+              <Icon name="link" size={14} class="shrink-0 translate-y-px" />
+              demo
+            </a>
+          )}
+          {releaseRepo && (
+            <LatestGitHubRelease owner={releaseRepo.owner} repo={releaseRepo.repo} />
           )}
         </nav>
-      )}
-      {releaseRepo && (
-        <div class="animate text-xs text-cloud-dark dark:text-cloud-light">
-          <LatestGitHubRelease owner={releaseRepo.owner} repo={releaseRepo.repo} />
-        </div>
       )}
       {project.data.tags && project.data.tags.length > 0 && (
         <div class="animate">
