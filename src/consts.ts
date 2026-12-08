@@ -29,7 +29,7 @@ export const PROJECTS: Types.Metadata = {
 
 export const SETUP: Types.Metadata = {
   TITLE: "Setup",
-  DESCRIPTION: "The hardware and software I use every day.",
+  DESCRIPTION: "The hardware, software and agent skills I use every day.",
 };
 
 export const CORNE: Types.Metadata = {
@@ -40,6 +40,16 @@ export const CORNE: Types.Metadata = {
 export const HOMELAB: Types.Metadata = {
   TITLE: "Homelab",
   DESCRIPTION: "The Raspberry Pi 5 that runs my self-hosted services.",
+};
+
+export const SOFTWARE: Types.Metadata = {
+  TITLE: "Software",
+  DESCRIPTION: "The editors, terminal and tools I use every day.",
+};
+
+export const SKILLS: Types.Metadata = {
+  TITLE: "Skills",
+  DESCRIPTION: "Personal agent skills in the SKILL.md format, free to use.",
 };
 
 export const LINKEDIN: Types.LinkedInProfile = {

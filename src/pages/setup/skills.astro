@@ -1,0 +1,60 @@
+---
+import BackToPrev from "@components/BackToPrev.astro";
+import Container from "@components/Container.astro";
+import Link from "@components/Link.astro";
+import { SKILLS } from "@consts";
+import PageLayout from "@layouts/PageLayout.astro";
+import { getSkills, SKILLS_REPO } from "@lib/skills";
+
+const skills = await getSkills();
+---
+
+<PageLayout title={SKILLS.TITLE} description={SKILLS.DESCRIPTION}>
+  <Container>
+    <div class="animate">
+      <BackToPrev href="/setup">Back to setup</BackToPrev>
+    </div>
+    <div class="mt-10 space-y-10">
+      <div class="animate space-y-2">
+        <div class="font-semibold text-slate-dark dark:text-ivory-light">Skills</div>
+        <p class="text-sm">
+          Personal agent skills I use in my own projects and at work, in the standard{" "}
+          <code>SKILL.md</code> format (Claude Code, Codex, Cursor…). Anyone is free to use them. If you
+          find a bug or something to improve, open a pull request in{" "}
+          <Link href={`https://github.com/${SKILLS_REPO}`} external>{SKILLS_REPO}</Link>. I add and
+          update skills as I need them, so this list grows over time.
+        </p>
+      </div>
+
+      <div class="animate space-y-2 text-sm">
+        <div class="text-cloud-dark dark:text-cloud-light">Install with any agent</div>
+        <pre class="overflow-x-auto rounded-md border border-black/10 px-3 py-2 text-xs dark:border-white/10"><code>npx skills add {SKILLS_REPO}</code></pre>
+        <div class="text-cloud-dark dark:text-cloud-light">Or as a Claude Code plugin</div>
+        <pre class="overflow-x-auto rounded-md border border-black/10 px-3 py-2 text-xs dark:border-white/10"><code>/plugin marketplace add {SKILLS_REPO}
+/plugin install personal-skills@personal-skills</code></pre>
+      </div>
+
+      <div class="animate space-y-4">
+        <div class="font-semibold text-slate-dark dark:text-ivory-light">
+          {`${skills.length} ${skills.length === 1 ? "skill" : "skills"}`}
+        </div>
+        <ul class="space-y-3">
+          {
+            skills.map((skill) => (
+              <li class="rounded-lg border border-black/10 p-4 dark:border-white/10">
+                <Link
+                  href={skill.url}
+                  external
+                  class="font-mono text-sm text-slate-dark dark:text-ivory-light"
+                >
+                  {skill.name}
+                </Link>
+                <p class="mt-1 text-sm">{skill.summary}</p>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+  </Container>
+</PageLayout>
