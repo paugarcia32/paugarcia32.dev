@@ -27,6 +27,11 @@ export const PROJECTS: Types.Metadata = {
     "A collection of my projects, with links to repositories and demos.",
 };
 
+export const SETUP: Types.Metadata = {
+  TITLE: "Setup",
+  DESCRIPTION: "The hardware and software I use every day.",
+};
+
 export const CORNE: Types.Metadata = {
   TITLE: "Corne",
   DESCRIPTION: "My Corne split keyboard and its ZMK keymap, layer by layer.",

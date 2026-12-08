@@ -1,32 +1,18 @@
 ---
+import BackToPrev from "@components/BackToPrev.astro";
 import Container from "@components/Container.astro";
 import Link from "@components/Link.astro";
 import { CORNE } from "@consts";
 import PageLayout from "@layouts/PageLayout.astro";
-import { getCorneKeymap, KEYMAP_REPO, physicalCode } from "@lib/keymap";
+import {
+  cornePosition,
+  getCorneKeymap,
+  KEYMAP_REPO,
+  physicalCode,
+} from "@lib/keymap";
 
 const layers = await getCorneKeymap();
 const base = layers[0].keys;
-
-// Column stagger of the Corne, in key units (left half; the right half is mirrored).
-const STAGGER = [0.5, 0.5, 0.25, 0, 0.125, 0.25];
-const RIGHT_X = 7.5;
-
-function position(i: number) {
-  if (i < 36) {
-    const row = Math.floor(i / 12);
-    const c = i % 12;
-    const left = c < 6;
-    const col = left ? c : c - 6;
-    const stagger = left ? STAGGER[col] : STAGGER[5 - col];
-    return { x: left ? col : RIGHT_X + col, y: row + stagger, r: 0 };
-  }
-  // Thumb row: 3 keys per half; t counts outward→inward on the left, inward→outward on the right.
-  const t = i - 36;
-  if (t < 3) return { x: 3.5 + t, y: 3.5 + t * 0.1, r: t === 2 ? 15 : 0 };
-  const j = t - 3;
-  return { x: RIGHT_X - 0.5 + j, y: 3.5 + (2 - j) * 0.1, r: j === 0 ? -15 : 0 };
-}
 
 const HARDWARE = [
   ["PCB", "Corne Wireless, Choc (partially assembled, soldering service)"],
@@ -39,7 +25,7 @@ const HARDWARE = [
 ];
 
 const keys = base.map((_, i) => ({
-  ...position(i),
+  ...cornePosition(i),
   code: base[i].zmk ? physicalCode(base[i].zmk) : undefined,
   target: base[i].kind === "layer" ? base[i].target : undefined,
   labels: layers.map((layer) => {
@@ -53,7 +39,10 @@ const keys = base.map((_, i) => ({
 
 <PageLayout title={CORNE.TITLE} description={CORNE.DESCRIPTION}>
   <Container>
-    <div class="space-y-10">
+    <div class="animate">
+      <BackToPrev href="/setup">Back to setup</BackToPrev>
+    </div>
+    <div class="mt-10 space-y-10">
       <div class="animate space-y-2">
         <div class="font-semibold text-slate-dark dark:text-ivory-light">Corne</div>
         <p class="text-sm">

@@ -1,5 +1,6 @@
 ---
 import { getCollection } from "astro:content";
+import BackToPrev from "@components/BackToPrev.astro";
 import Container from "@components/Container.astro";
 import Link from "@components/Link.astro";
 import { HOMELAB } from "@consts";
@@ -23,7 +24,10 @@ const HARDWARE = [
 
 <PageLayout title={HOMELAB.TITLE} description={HOMELAB.DESCRIPTION}>
   <Container>
-    <div class="space-y-10">
+    <div class="animate">
+      <BackToPrev href="/setup">Back to setup</BackToPrev>
+    </div>
+    <div class="mt-10 space-y-10">
       <div class="animate space-y-2">
         <div class="font-semibold text-slate-dark dark:text-ivory-light">Homelab</div>
         <p class="text-sm">

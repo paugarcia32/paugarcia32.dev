@@ -85,6 +85,27 @@ export function physicalCode(zmk: string): string | undefined {
   }[zmk];
 }
 
+// Column stagger of the Corne, in key units (left half; the right half is mirrored).
+const STAGGER = [0.5, 0.5, 0.25, 0, 0.125, 0.25];
+const RIGHT_X = 7.5;
+
+/** Position of key `i` (binding order) on a 13.5 × 4.8 unit board; r is rotation in degrees. */
+export function cornePosition(i: number) {
+  if (i < 36) {
+    const row = Math.floor(i / 12);
+    const c = i % 12;
+    const left = c < 6;
+    const col = left ? c : c - 6;
+    const stagger = left ? STAGGER[col] : STAGGER[5 - col];
+    return { x: left ? col : RIGHT_X + col, y: row + stagger, r: 0 };
+  }
+  // Thumb row: 3 keys per half; t counts outward→inward on the left, inward→outward on the right.
+  const t = i - 36;
+  if (t < 3) return { x: 3.5 + t, y: 3.5 + t * 0.1, r: t === 2 ? 15 : 0 };
+  const j = t - 3;
+  return { x: RIGHT_X - 0.5 + j, y: 3.5 + (2 - j) * 0.1, r: j === 0 ? -15 : 0 };
+}
+
 function layerTitle(node: string): string {
   return node.replace(/_layer$/, "");
 }
