@@ -1,0 +1,144 @@
+---
+import { getCollection } from "astro:content";
+import Container from "@components/Container.astro";
+import Link from "@components/Link.astro";
+import { HOMELAB } from "@consts";
+import PageLayout from "@layouts/PageLayout.astro";
+
+const services = await getCollection("services");
+
+const STATS = [
+  ["Board", "Raspberry Pi 5"],
+  ["Cooling", "Active, top fan"],
+  ["Services", String(services.length)],
+  ["Access", "LAN only"],
+];
+
+const HARDWARE = [
+  ["Board", "Raspberry Pi 5"],
+  ["Case", "Enclosed case with a top-mounted active cooler"],
+  ["Remote access", "Planned: Tailscale or Cloudflare Tunnel"],
+];
+---
+
+<PageLayout title={HOMELAB.TITLE} description={HOMELAB.DESCRIPTION}>
+  <Container>
+    <div class="space-y-10">
+      <div class="animate space-y-2">
+        <div class="font-semibold text-slate-dark dark:text-ivory-light">Homelab</div>
+        <p class="text-sm">
+          A single Raspberry Pi 5 on my desk that runs the things I self-host. Small for now; it
+          grows one service at a time. Drag the model to look around.
+        </p>
+      </div>
+
+      <div class="animate">
+        <div
+          data-homelab-scene
+          class="relative aspect-[16/10] w-full cursor-grab overflow-hidden rounded-lg border border-black/10 active:cursor-grabbing dark:border-white/10 [&>canvas]:absolute [&>canvas]:inset-0 [&>canvas]:size-full"
+        >
+          <span
+            data-scene-placeholder
+            class="absolute inset-0 grid place-items-center text-sm text-cloud-dark dark:text-cloud-light"
+          >
+            Loading 3D model…
+          </span>
+        </div>
+        <dl class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          {
+            STATS.map(([label, value]) => (
+              <div>
+                <dt class="text-xs uppercase tracking-wide text-cloud-dark dark:text-cloud-light">
+                  {label}
+                </dt>
+                <dd class="text-sm font-medium text-slate-dark dark:text-ivory-light">{value}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+
+      <div class="animate space-y-4">
+        <div class="font-semibold text-slate-dark dark:text-ivory-light">Services</div>
+        <ul class="space-y-3">
+          {
+            services.map(({ data }) => (
+              <li class="rounded-lg border border-black/10 p-4 dark:border-white/10">
+                <div class="flex items-baseline justify-between gap-4">
+                  <div class="font-medium text-slate-dark dark:text-ivory-light">{data.name}</div>
+                  <div class="flex gap-3 text-sm">
+                    {data.url && (
+                      <Link href={data.url} external>
+                        open
+                      </Link>
+                    )}
+                    {data.repoURL && (
+                      <Link href={data.repoURL} external>
+                        repo
+                      </Link>
+                    )}
+                  </div>
+                </div>
+                <p class="mt-1 text-sm">{data.description}</p>
+                {data.tags.length > 0 && (
+                  <div class="mt-2 flex flex-wrap gap-1.5">
+                    {data.tags.map((tag) => (
+                      <span class="rounded bg-black/5 px-1.5 py-0.5 text-xs dark:bg-white/10">{tag}</span>
+                    ))}
+                  </div>
+                )}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <div class="animate space-y-4">
+        <div class="font-semibold text-slate-dark dark:text-ivory-light">Hardware</div>
+        <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+          {
+            HARDWARE.map(([part, detail]) => (
+              <>
+                <dt class="text-cloud-dark dark:text-cloud-light">{part}</dt>
+                <dd class="text-slate-dark dark:text-ivory-light">{detail}</dd>
+              </>
+            ))
+          }
+        </dl>
+      </div>
+    </div>
+  </Container>
+</PageLayout>
+
+<script>
+  let dispose: (() => void) | undefined;
+
+  document.addEventListener("astro:page-load", () => {
+    const container = document.querySelector<HTMLElement>("[data-homelab-scene]");
+    if (!container) return;
+
+    // three.js is only downloaded once the viewer is about to scroll into view.
+    const observer = new IntersectionObserver(
+      async ([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        try {
+          const { mountHomelabScene } = await import("@lib/homelab-scene");
+          dispose = mountHomelabScene(container);
+          container.querySelector("[data-scene-placeholder]")?.remove();
+        } catch {
+          // No WebGL (or the chunk failed): leave a plain message instead of a blank box.
+          const placeholder = container.querySelector("[data-scene-placeholder]");
+          if (placeholder) placeholder.textContent = "3D view unavailable on this device.";
+        }
+      },
+      { rootMargin: "200px" },
+    );
+    observer.observe(container);
+  });
+
+  document.addEventListener("astro:before-swap", () => {
+    dispose?.();
+    dispose = undefined;
+  });
+</script>

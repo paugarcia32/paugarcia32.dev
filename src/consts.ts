@@ -32,6 +32,11 @@ export const CORNE: Types.Metadata = {
   DESCRIPTION: "My Corne split keyboard and its ZMK keymap, layer by layer.",
 };
 
+export const HOMELAB: Types.Metadata = {
+  TITLE: "Homelab",
+  DESCRIPTION: "The Raspberry Pi 5 that runs my self-hosted services.",
+};
+
 export const LINKEDIN: Types.LinkedInProfile = {
   name: "Pau Garcia",
   handle: "paugarcia32",

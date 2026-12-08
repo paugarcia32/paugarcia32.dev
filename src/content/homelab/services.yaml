@@ -1,0 +1,7 @@
+# Services running on the homelab, shown on /setup/homelab in this order.
+# Fields: name, description, url (optional, public link), repoURL (optional), tags.
+- id: hako
+  name: Hako
+  description: Save, organize and search links, articles, videos and PDFs. One Docker image, SQLite.
+  repoURL: https://github.com/paugarcia32/hako
+  tags: [docker, sqlite]

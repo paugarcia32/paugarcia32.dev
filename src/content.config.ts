@@ -2,7 +2,7 @@ import { defineCollection } from "astro:content";
 import { validateTagSlugs } from "@lib/utils";
 import type { Tag } from "@tags";
 import * as TAGS from "@tags";
-import { glob } from "astro/loaders";
+import { file, glob } from "astro/loaders";
 import { z } from "astro/zod";
 
 // Derive Zod enum from tags.ts — adding a tag constant there automatically
@@ -97,4 +97,16 @@ const projects = defineCollection({
   }),
 });
 
-export const collections = { blog, work, projects };
+// Self-hosted services running on the homelab; one entry per service in services.yaml.
+const services = defineCollection({
+  loader: file("./src/content/homelab/services.yaml"),
+  schema: z.object({
+    name: z.string(),
+    description: z.string(),
+    url: z.url().optional(),
+    repoURL: z.url().optional(),
+    tags: z.array(z.string()).default([]),
+  }),
+});
+
+export const collections = { blog, work, projects, services };
