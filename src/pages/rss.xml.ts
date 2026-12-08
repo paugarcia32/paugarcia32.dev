@@ -1,5 +1,5 @@
 import rss from "@astrojs/rss";
-import { HOME } from "@consts";
+import { HOME, SITE } from "@consts";
 import { normalizeEntryId } from "@lib/utils";
 import { getVisibleBlog, getVisibleProjects } from "@lib/content";
 
@@ -16,7 +16,7 @@ export async function GET(context: Context) {
   );
 
   return rss({
-    title: HOME.TITLE,
+    title: SITE.NAME,
     description: HOME.DESCRIPTION,
     site: context.site,
     items: items.map((item) => ({
