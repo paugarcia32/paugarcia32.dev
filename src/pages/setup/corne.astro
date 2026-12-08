@@ -1,0 +1,315 @@
+---
+import Container from "@components/Container.astro";
+import Link from "@components/Link.astro";
+import { CORNE } from "@consts";
+import PageLayout from "@layouts/PageLayout.astro";
+import { getCorneKeymap, KEYMAP_REPO, physicalCode } from "@lib/keymap";
+
+const layers = await getCorneKeymap();
+const base = layers[0].keys;
+
+// Column stagger of the Corne, in key units (left half; the right half is mirrored).
+const STAGGER = [0.5, 0.5, 0.25, 0, 0.125, 0.25];
+const RIGHT_X = 7.5;
+
+function position(i: number) {
+  if (i < 36) {
+    const row = Math.floor(i / 12);
+    const c = i % 12;
+    const left = c < 6;
+    const col = left ? c : c - 6;
+    const stagger = left ? STAGGER[col] : STAGGER[5 - col];
+    return { x: left ? col : RIGHT_X + col, y: row + stagger, r: 0 };
+  }
+  // Thumb row: 3 keys per half; t counts outward→inward on the left, inward→outward on the right.
+  const t = i - 36;
+  if (t < 3) return { x: 3.5 + t, y: 3.5 + t * 0.1, r: t === 2 ? 15 : 0 };
+  const j = t - 3;
+  return { x: RIGHT_X - 0.5 + j, y: 3.5 + (2 - j) * 0.1, r: j === 0 ? -15 : 0 };
+}
+
+const HARDWARE = [
+  ["PCB", "Corne Wireless, Choc (partially assembled, soldering service)"],
+  ["Controllers", "2 × nice!nano v2.0 on EZ-Solder machine sockets"],
+  ["Displays", "2 × nice!view, black 3D-printed display covers"],
+  ["Batteries", "2 × 110 mAh LiPo"],
+  ["Case", "Corne Wireless Premium Aluminum Case, Eclipse"],
+  ["Switches", "Ambients Twilight, silent linear Choc"],
+  ["Keycaps", "MBK Engage Dark"],
+];
+
+const keys = base.map((_, i) => ({
+  ...position(i),
+  code: base[i].zmk ? physicalCode(base[i].zmk) : undefined,
+  target: base[i].kind === "layer" ? base[i].target : undefined,
+  labels: layers.map((layer) => {
+    const key = layer.keys[i];
+    return key.kind === "trans"
+      ? { text: base[i].label, trans: true }
+      : { text: key.label, trans: false };
+  }),
+}));
+---
+
+<PageLayout title={CORNE.TITLE} description={CORNE.DESCRIPTION}>
+  <Container>
+    <div class="space-y-10">
+      <div class="animate space-y-2">
+        <div class="font-semibold text-slate-dark dark:text-ivory-light">Corne</div>
+        <p class="text-sm">
+          My daily keyboard: a 42-key split running ZMK. The drawing below is generated at build
+          time from the keymap in <Link href={`https://github.com/${KEYMAP_REPO}`} external>{KEYMAP_REPO}</Link>.
+          Pick a layer, or hold <span class="font-medium">lower</span> / <span class="font-medium">raise</span>.
+        </p>
+      </div>
+
+      <div data-corne data-disable-shortcuts class="animate space-y-4">
+        <div class="flex flex-wrap gap-1.5" aria-label="Layers">
+          {
+            layers.map((layer, i) => (
+              <button
+                type="button"
+                data-layer-button={i}
+                aria-pressed={i === 0 ? "true" : "false"}
+                class="rounded-md border border-black/10 px-2.5 py-1 text-sm transition-colors duration-300 hover:bg-cloud-dark/5 aria-pressed:bg-black/5 aria-pressed:text-slate-dark dark:border-white/10 dark:hover:bg-ivory-dark/5 dark:aria-pressed:bg-white/10 dark:aria-pressed:text-ivory-light"
+              >
+                {layer.name}
+              </button>
+            ))
+          }
+        </div>
+
+        <div class="corne" role="group" aria-label="Corne keymap">
+          {
+            keys.map((key) => (
+              <div
+                class:list={["corne-key", key.target !== undefined && "corne-key--layer"]}
+                data-code={key.code}
+                data-target={key.target}
+                style={`--x:${key.x};--y:${key.y};--r:${key.r}deg`}
+              >
+                {key.labels.map((label, l) => (
+                  <span
+                    data-layer={l}
+                    data-trans={label.trans ? "" : undefined}
+                    class:list={[label.trans && "opacity-30"]}
+                    hidden={l !== 0}
+                  >
+                    {label.text}
+                  </span>
+                ))}
+              </div>
+            ))
+          }
+        </div>
+      </div>
+
+      <div class="animate space-y-4">
+        <div class="font-semibold text-slate-dark dark:text-ivory-light">Hardware</div>
+        <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+          {
+            HARDWARE.map(([part, detail]) => (
+              <>
+                <dt class="text-cloud-dark dark:text-cloud-light">{part}</dt>
+                <dd class="text-slate-dark dark:text-ivory-light">{detail}</dd>
+              </>
+            ))
+          }
+        </dl>
+      </div>
+    </div>
+  </Container>
+</PageLayout>
+
+<style>
+  .corne {
+    container-type: inline-size;
+    position: relative;
+    width: 100%;
+    /* 13.5 key units wide (2 × 6 columns + gap), ~4.8 units tall */
+    aspect-ratio: 13.5 / 4.8;
+    --u: calc(100cqw / 13.5);
+  }
+
+  .corne-key {
+    position: absolute;
+    left: calc(var(--x) * var(--u));
+    top: calc(var(--y) * var(--u));
+    width: calc(var(--u) * 0.92);
+    height: calc(var(--u) * 0.92);
+    transform: rotate(var(--r));
+    display: grid;
+    place-items: center;
+    border-radius: calc(var(--u) * 0.16);
+    border: 1px solid rgb(0 0 0 / 0.1);
+    background: rgb(0 0 0 / 0.03);
+    box-shadow: 0 calc(var(--u) * 0.05) 0 rgb(0 0 0 / 0.08);
+    font-size: max(0.5625rem, calc(var(--u) * 0.28));
+    line-height: 1;
+    user-select: none;
+    touch-action: none;
+    transition:
+      transform 80ms ease-out,
+      box-shadow 80ms ease-out,
+      background-color 150ms;
+  }
+
+  :global(.dark) .corne-key {
+    border-color: rgb(255 255 255 / 0.1);
+    background: rgb(255 255 255 / 0.04);
+    box-shadow: 0 calc(var(--u) * 0.05) 0 rgb(0 0 0 / 0.4);
+  }
+
+  .corne-key--layer {
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .corne-key.pressed {
+    transform: rotate(var(--r)) translateY(calc(var(--u) * 0.05));
+    box-shadow: none;
+    background: rgb(0 0 0 / 0.12);
+  }
+
+  :global(.dark) .corne-key.pressed {
+    background: rgb(255 255 255 / 0.18);
+  }
+
+  .corne-key span {
+    /* Restarts every time a layer change un-hides the span; delay sweeps left to right. */
+    animation: key-in 220ms ease-out both;
+    animation-delay: calc(var(--x) * 12ms);
+  }
+
+  @keyframes key-in {
+    from {
+      opacity: 0;
+      transform: translateY(calc(var(--u) * -0.12));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .corne-key,
+    .corne-key span {
+      transition: none;
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  let selected = 0;
+
+  function showLayer(root: HTMLElement, layer: number) {
+    shown = layer;
+    for (const span of root.querySelectorAll<HTMLElement>("[data-layer]")) {
+      span.hidden = Number(span.dataset.layer) !== layer;
+    }
+  }
+
+  document.addEventListener("astro:page-load", () => {
+    const root = document.querySelector<HTMLElement>("[data-corne]");
+    if (!root) return;
+    const select = (layer: number) => {
+      selected = layer;
+      for (const b of root.querySelectorAll<HTMLElement>("[data-layer-button]")) {
+        b.setAttribute("aria-pressed", String(Number(b.dataset.layerButton) === layer));
+      }
+      showLayer(root, layer);
+    };
+    select(0);
+
+    for (const button of root.querySelectorAll<HTMLButtonElement>("[data-layer-button]")) {
+      button.addEventListener("click", () => select(Number(button.dataset.layerButton)));
+    }
+
+    // Layer keys: a quick click toggles the layer on/off; holding shows it only while held (like &mo).
+    const HOLD_MS = 250;
+    for (const key of root.querySelectorAll<HTMLElement>("[data-target]")) {
+      const target = Number(key.dataset.target);
+      let downAt = 0;
+      const release = (toggle: boolean) => {
+        if (!key.classList.contains("pressed")) return;
+        key.classList.remove("pressed");
+        const wasClick = toggle && performance.now() - downAt < HOLD_MS;
+        if (wasClick) select(selected === target ? 0 : target);
+        else showLayer(root, selected);
+      };
+      key.addEventListener("pointerdown", (e) => {
+        key.setPointerCapture(e.pointerId);
+        key.classList.add("pressed");
+        downAt = performance.now();
+        showLayer(root, target);
+      });
+      key.addEventListener("pointerup", () => release(true));
+      key.addEventListener("pointercancel", () => release(false));
+    }
+  });
+
+  // Physical typing. ZMK's &mo keys never reach the computer: the firmware switches layers
+  // internally and only sends the resulting key. So we infer the layer from what arrives
+  // (e.g. "1" only exists on lower) and show that layer while keys are going down.
+  const KEY_LABELS: Record<string, string> = {
+    " ": "space",
+    Tab: "tab",
+    Backspace: "⌫",
+    Enter: "enter",
+    Escape: "esc",
+    Control: "ctrl",
+    Shift: "shift",
+    Meta: "gui",
+    Alt: "alt",
+    AltGraph: "alt",
+    ArrowLeft: "←",
+    ArrowDown: "↓",
+    ArrowUp: "↑",
+    ArrowRight: "→",
+  };
+  const REVERT_MS = 700;
+  const down = new Map<string, HTMLElement>();
+  let revertTimer: ReturnType<typeof setTimeout> | undefined;
+  let shown = 0;
+
+  function findKey(root: HTMLElement, e: KeyboardEvent) {
+    const label = KEY_LABELS[e.key] ?? (e.key.length === 1 ? e.key.toLowerCase() : "");
+    const matches = [...root.querySelectorAll<HTMLElement>("[data-layer]:not([data-trans])")]
+      .filter((span) => span.textContent?.trim() === label)
+      .map((span) => ({ layer: Number(span.dataset.layer), el: span.parentElement as HTMLElement }));
+    // Keys that exist on the layer already shown (tab, shift, space...) never force a switch.
+    const match =
+      matches.find((m) => m.layer === shown) ??
+      matches.find((m) => m.layer === selected) ??
+      matches.sort((a, b) => a.layer - b.layer)[0];
+    if (match) return match;
+    // Fallback for OS layouts whose characters don't match the keymap labels: match by position.
+    const el = root.querySelector<HTMLElement>(`[data-code="${e.code}"]`);
+    return el ? { layer: shown, el } : undefined;
+  }
+
+  document.addEventListener("keydown", (e) => {
+    const root = document.querySelector<HTMLElement>("[data-corne]");
+    const typing =
+      e.target instanceof Element && e.target.closest("input, textarea, [contenteditable]");
+    if (!root || typing) return;
+    const match = findKey(root, e);
+    if (!match) return;
+    clearTimeout(revertTimer);
+    if (match.layer !== shown) showLayer(root, match.layer);
+    match.el.classList.add("pressed");
+    down.set(e.code, match.el);
+  });
+
+  document.addEventListener("keyup", (e) => {
+    const root = document.querySelector<HTMLElement>("[data-corne]");
+    down.get(e.code)?.classList.remove("pressed");
+    down.delete(e.code);
+    if (!root || down.size > 0 || shown === selected) return;
+    revertTimer = setTimeout(() => showLayer(root, selected), REVERT_MS);
+  });
+
+  // Shortcuts like Win+Shift+S steal focus before keyup arrives; don't leave keys stuck down.
+  window.addEventListener("blur", () => {
+    for (const el of down.values()) el.classList.remove("pressed");
+    down.clear();
+  });
+</script>

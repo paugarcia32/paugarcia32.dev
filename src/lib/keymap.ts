@@ -1,0 +1,159 @@
+// Parses a ZMK .keymap (Corne, 42 keys) into display labels per layer.
+
+export const KEYMAP_REPO = "paugarcia32/zmk-config";
+const KEYMAP_URL = `https://raw.githubusercontent.com/${KEYMAP_REPO}/HEAD/config/corne.keymap`;
+const KEY_COUNT = 42;
+
+export type Key = {
+  label: string;
+  // "layer" keys switch to `target` while held; "trans" falls through to the base layer.
+  kind: "key" | "layer" | "trans";
+  target?: number;
+  zmk?: string;
+};
+
+export type Layer = { name: string; keys: Key[] };
+
+const LABELS: Record<string, string> = {
+  SEMI: ";",
+  SQT: "'",
+  COMMA: ",",
+  DOT: ".",
+  FSLH: "/",
+  BSLH: "\\",
+  BSPC: "⌫",
+  RET: "enter",
+  ENTER: "enter",
+  ESC: "esc",
+  TAB: "tab",
+  SPACE: "space",
+  LCTRL: "ctrl",
+  RCTRL: "ctrl",
+  LSHFT: "shift",
+  RSHFT: "shift",
+  LGUI: "gui",
+  RGUI: "gui",
+  LALT: "alt",
+  RALT: "alt",
+  EXCL: "!",
+  AT: "@",
+  HASH: "#",
+  DLLR: "$",
+  PRCNT: "%",
+  CARET: "^",
+  AMPS: "&",
+  ASTRK: "*",
+  LPAR: "(",
+  RPAR: ")",
+  MINUS: "-",
+  EQUAL: "=",
+  LBKT: "[",
+  RBKT: "]",
+  GRAVE: "`",
+  UNDER: "_",
+  PLUS: "+",
+  LBRC: "{",
+  RBRC: "}",
+  PIPE: "|",
+  TILDE: "~",
+  LEFT: "←",
+  DOWN: "↓",
+  UP: "↑",
+  RIGHT: "→",
+};
+
+// ZMK keycode → KeyboardEvent.code, so physical key presses can light up the drawing.
+export function physicalCode(zmk: string): string | undefined {
+  if (/^[A-Z]$/.test(zmk)) return `Key${zmk}`;
+  const digit = /^N(\d)$/.exec(zmk);
+  if (digit) return `Digit${digit[1]}`;
+  return {
+    SEMI: "Semicolon",
+    SQT: "Quote",
+    COMMA: "Comma",
+    DOT: "Period",
+    FSLH: "Slash",
+    BSPC: "Backspace",
+    RET: "Enter",
+    ESC: "Escape",
+    TAB: "Tab",
+    SPACE: "Space",
+    LCTRL: "ControlLeft",
+    LSHFT: "ShiftLeft",
+    LGUI: "MetaLeft",
+    RALT: "AltRight",
+  }[zmk];
+}
+
+function layerTitle(node: string): string {
+  return node.replace(/_layer$/, "");
+}
+
+export function parseKeymap(source: string): Layer[] {
+  const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+  const nodes = [
+    ...code.matchAll(/([\w-]+)\s*\{[^{}]*?bindings\s*=\s*<([^>]*)>/g),
+  ];
+  const names = nodes.map(([, name]) => layerTitle(name));
+
+  const layers = nodes.map(([, node, bindings]) => {
+    const keys = bindings
+      .split("&")
+      .map((b) => b.trim().split(/\s+/))
+      .filter((parts) => parts[0])
+      .map(([behavior, ...args]): Key => {
+        if (behavior === "trans") return { label: "", kind: "trans" };
+        if (behavior === "none") return { label: "", kind: "key" };
+        if (behavior === "kp") {
+          const kc = args[0];
+          const digit = /^N(\d)$/.exec(kc);
+          return {
+            label: LABELS[kc] ?? digit?.[1] ?? kc.toLowerCase(),
+            kind: "key",
+            zmk: kc,
+          };
+        }
+        if (behavior === "mo") {
+          const target = Number(args[0]);
+          return {
+            label: names[target] ?? `L${target}`,
+            kind: "layer",
+            target,
+          };
+        }
+        if (behavior === "bt") {
+          const [cmd, n] = args;
+          return {
+            label:
+              cmd === "BT_SEL"
+                ? `bt ${Number(n) + 1}`
+                : cmd.replace(/^BT_/, "bt ").toLowerCase(),
+            kind: "key",
+          };
+        }
+        return {
+          label: [behavior, ...args].join(" ").toLowerCase(),
+          kind: "key",
+        };
+      });
+    if (keys.length !== KEY_COUNT) {
+      throw new Error(
+        `Layer "${node}" has ${keys.length} keys, expected ${KEY_COUNT}`,
+      );
+    }
+    return { name: layerTitle(node), keys };
+  });
+
+  if (layers.length === 0) throw new Error("No layers found in keymap");
+  return layers;
+}
+
+export async function getCorneKeymap(): Promise<Layer[]> {
+  const res = await fetch(KEYMAP_URL);
+  // Fail the build instead of publishing an empty keyboard; the previous deploy stays live.
+  if (!res.ok)
+    throw new Error(
+      `Could not fetch keymap (${res.status}) from ${KEYMAP_URL}`,
+    );
+  return parseKeymap(await res.text());
+}

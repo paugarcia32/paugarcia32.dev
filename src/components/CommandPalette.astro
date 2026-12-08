@@ -793,6 +793,9 @@ const serializedIconPaths = JSON.stringify(iconPaths);
       return;
     }
 
+    // Pages that use the keyboard themselves (e.g. /setup/corne) opt out of single-key shortcuts.
+    if (document.querySelector("[data-disable-shortcuts]")) return;
+
     // ? to open shortcuts help (only if not in input)
     if (e.key === "?" && !isInInput) {
       e.preventDefault();

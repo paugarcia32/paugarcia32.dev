@@ -27,6 +27,11 @@ export const PROJECTS: Types.Metadata = {
     "A collection of my projects, with links to repositories and demos.",
 };
 
+export const CORNE: Types.Metadata = {
+  TITLE: "Corne",
+  DESCRIPTION: "My Corne split keyboard and its ZMK keymap, layer by layer.",
+};
+
 export const LINKEDIN: Types.LinkedInProfile = {
   name: "Pau Garcia",
   handle: "paugarcia32",
