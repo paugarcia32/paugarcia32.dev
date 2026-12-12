@@ -6,41 +6,97 @@ repoURL: "https://github.com/paugarcia32/pulse-notch"
 latestRelease: true
 tags: ["Swift", "SwiftUI", "macOS"]
 ---
-import FeatureGrid from "../../../components/FeatureGrid.astro";
-import PulseNotchDemo from "../../../components/PulseNotchDemo.astro";
+import PulseNotchDemo from "@components/PulseNotchDemo.astro";
+import recording from "./images/recording.webp";
 
 ## Project Overview
 
-Pulse Notch is a native macOS app that turns the MacBook notch into a compact activity surface. I built it for my own workflow: I wanted to know when a coding agent or GitHub Action finished and keep my next calendar event nearby without adding more notifications. The surface stays small until expanded, and it also works on Macs and external displays without a physical notch.
+Coding agents work for minutes at a time, and so do deployments. I kept switching windows only to ask the same question: is it done yet?
+
+Pulse Notch answers it in the one part of the screen that was doing nothing. It is a native macOS app that turns the MacBook notch into a small activity surface. A glance tells you what is running, what just finished and how long until the next meeting. When you want more, the notch opens.
+
+It started as a tool for my own workflow, and it is free and open source.
+
+## Try it
 
 <PulseNotchDemo />
 
-## Features
+This is a replica for the browser with sample data. The real app looks like this:
 
-<FeatureGrid
-  columns={3}
-  items={[
-    { icon: "cpu-chip", title: "Coding agents", description: "Shows running and recently completed Codex, Claude Code, Cursor Agent, Antigravity, and OpenCode sessions." },
-    { icon: "github", title: "GitHub activity", description: "Tracks pull requests, reviews, checks, and Actions for repositories selected in Settings." },
-    { icon: "calendar", title: "Calendar", description: "Shows upcoming events, meeting links, and configurable reminders." },
-    { icon: "tv", title: "Media controls", description: "Displays artwork and playback progress with Now Playing controls." },
-    { icon: "bolt", title: "System activity", description: "Surfaces downloads, Homebrew operations, charging, volume, and Bluetooth-headphone activity." },
-    { icon: "clock", title: "Timers", description: "Keeps stopwatch and timer activity visible in the notch." },
-  ]}
-/>
+<figure class="not-prose my-8">
+  <img src={recording.src} width="1200" height="600" alt="Recording of Pulse Notch on macOS: the closed notch shows its indicators, then expands and moves through Summary, Calendar, Agents and GitHub" loading="lazy" class="w-full rounded-lg" />
+  <figcaption class="mt-2 text-center text-xs text-cloud-dark dark:text-cloud-light">Pulse Notch running on macOS, with its built-in test data.</figcaption>
+</figure>
 
-## Tech Stack
+## Quiet by design
+
+A tool that watches everything can easily become one more source of noise. These rules keep it calm:
+
+- **Closed is the normal state.** A few small indicators sit beside the notch, and nothing pops up over your work.
+- **Priority decides the position.** The most important signal sits closest to the notch. You can reorder them in Settings.
+- **Pages exist while they are useful.** With no workflow running and no pull request open, there is no GitHub page to swipe past.
+- **Finished work waits for you.** A completed agent leaves a green mark, which clears when you open the notch or after five minutes.
+
+## What it shows
+
+| Source | What you see |
+|--------|-------------|
+| Coding agents | Running and finished sessions of Codex, Claude Code, Cursor Agent, Antigravity and OpenCode |
+| AI limits | A warning when your Codex, Claude Code or Antigravity quota runs low |
+| GitHub | Pull requests, reviews, checks and Actions from the repositories you choose |
+| Calendar | The next events, with meeting links and a countdown |
+| Media | Artwork, progress and playback controls |
+| System | Downloads, Homebrew, charging, volume, brightness and Bluetooth headphones |
+| Clock | Stopwatch and timer |
+
+It also works on Macs without a notch and on external displays, where it draws a compact version of its own.
+
+## The hard part: is the agent working?
+
+Finding an agent is easy, because it is a process on your Mac. Knowing whether it is **working** is not. Claude Code stays open between questions, so a running process says nothing about a running task.
+
+Claude Code keeps a small file for each session with its current state. Pulse Notch reads it and trusts it only after three checks:
+
+1. The file belongs to a process that is alive.
+2. The state is `busy`. Idle and waiting sessions do not count.
+3. The process started when the file says it did.
+
+The third check looks excessive until a session crashes. Its file stays behind saying `busy`, and macOS can later give the same process number to another program. Comparing start times, with two seconds of margin, keeps that old file from lighting up the notch.
+
+If any check fails, the app shows nothing. A missing indicator is a small nuisance, while one that claims work is running when it is not makes the whole notch useless.
+
+## Private by default
+
+An app that knows what you are working on should keep it to itself. Pulse Notch has no telemetry and stores no credentials.
+
+- **Agents:** it reads process and session metadata, never prompts or conversations.
+- **GitHub:** it asks the official `gh` command, which is already signed in, and never sees the token.
+- **Permissions:** macOS asks for access to the calendar, Bluetooth or downloads only when you use that feature.
+
+You can turn off each integration on its own.
+
+## How it's built
+
+The app has two main parts. `PulseNotchCore` holds the rules, such as which signal goes first or when a finished task expires, and knows nothing about macOS windows. `PulseNotchApp` draws the interface and talks to the system. Keeping the rules apart makes them easy to test.
 
 | Layer | Technology |
 |-------|-----------|
-| App and interface | Swift 6, SwiftUI, AppKit |
-| Build and tests | Swift Package Manager, Swift Testing |
-| GitHub integration | Authenticated GitHub CLI (`gh`) |
+| Interface | Swift 6, SwiftUI, AppKit for the window around the notch |
+| Concurrency | Swift 6 strict checking |
+| GitHub | GraphQL through the `gh` command |
+| Tests | Swift Testing, more than 180 tests |
+| Distribution | Homebrew and GitHub Releases |
 
-Domain behavior lives in `PulseNotchCore`, while `PulseNotchApp` contains the macOS interface and integrations. The project uses Swift 6 strict concurrency checking.
+## Install it
 
-## Privacy and Availability
+Pulse Notch needs macOS 14 or newer and an Apple Silicon Mac.
 
-Pulse Notch processes activity locally and includes no telemetry. Agent detection reads process and session metadata rather than conversation contents. GitHub activity uses the authenticated `gh` CLI, and integrations can be disabled individually in Settings.
+```sh
+brew install --cask paugarcia32/tap/pulse-notch
+```
 
-It runs on macOS 14 Sonoma or newer. Apple Silicon builds are available through [Homebrew](https://github.com/paugarcia32/pulse-notch#installation) and the [latest GitHub release](https://github.com/paugarcia32/pulse-notch/releases/latest).
+You can also download it from the [latest release](https://github.com/paugarcia32/pulse-notch/releases/latest). The app is not notarized by Apple, so the first time you may need to allow it in System Settings, under Privacy & Security.
+
+## Inspiration
+
+[Alcove](https://tryalcove.com/), [Boring Notch](https://github.com/TheBoredTeam/boring.notch) and [Atoll](https://github.com/Atoll-Labs/Atoll) showed how natural an app can feel in the notch. Pulse Notch takes that idea towards development work: agents, Actions and usage limits.
