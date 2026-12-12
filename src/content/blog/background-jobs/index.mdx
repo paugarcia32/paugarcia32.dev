@@ -1,0 +1,196 @@
+---
+title: "Background Jobs and Workers"
+description: "Why slow work does not belong in an HTTP request, explained with a real invite flow."
+date: "Dec 12, 2026"
+tags: ["Backend", "System Design", "AWS", "Lambdas"]
+---
+import RequestVsJobs from "../../../components/jobs/RequestVsJobs.astro";
+import WorkerPool from "../../../components/jobs/WorkerPool.astro";
+
+Some buttons do far more than they seem to. At [Brickken](/work#brickken), where I work as a software engineer, I had to build one of them: **invite and send tokens**. A user picks one or more people who are not on the platform yet, clicks once, and each of them ends up with an account and tokens in their wallet.
+
+Behind that click there is an identity provider, an email, a database, a wallet service, and a blockchain. This post uses that button to explain what background jobs are, how they work, and why doing everything inside one HTTP request breaks.
+
+## One Button, Many Steps
+
+For each person invited, the platform has to:
+
+1. **Invite them.** Create the user in Cognito and email them an invitation with a new password, so they can set up their account.
+2. **Create them in the database.** From this point they can access the platform.
+3. **Create a wallet, if they have none.** An external service does this.
+4. **Whitelist the wallet on the blockchain.** Only a whitelisted wallet can receive the tokens.
+5. **Send the tokens.** This is another blockchain transaction.
+
+Two details make this harder. The steps depend on each other: a wallet must exist before it can be whitelisted, and it must be whitelisted before it can receive anything. And the user can invite several people at once, so the whole list repeats for each of them.
+
+## The Direct Approach
+
+The obvious implementation is a loop inside the endpoint:
+
+```ts
+export async function handler(event) {
+  const { invitees, token } = parseBody(event);
+
+  for (const invitee of invitees) {
+    const user = await inviteUser(invitee); // Cognito, email, database
+    const wallet = invitee.wallet ?? (await createWallet(user));
+    await whitelist(wallet, token);
+    await sendTokens(wallet, token, invitee.amount);
+  }
+
+  return { statusCode: 200 };
+}
+```
+
+The code is easy to read, and it passes every test on your machine. You test with one invitee, against fast local services. In production, each `await` is a wait on someone else's system, and the user waits for the sum of all of them.
+
+There is also a hard limit. Our backend runs on AWS Lambda, and a request has **29 seconds** to respond, the default maximum for an API Gateway integration. After that, the caller gets a `504 Gateway Timeout`, whatever the function was doing.
+
+Compare both approaches below, and change the number of invitees:
+
+<RequestVsJobs />
+
+With one invitee, the direct approach makes it. With two, it fails. Nothing in the code changed: only the input grew.
+
+## A Timeout Is Not a Clean Failure
+
+The slow response is the visible problem. The state it leaves behind is worse.
+
+When the request times out, the first person may already have their tokens. The second may have an account and a wallet that is not whitelisted. The rest have nothing. The user sees an error and no hint of any of this.
+
+So they click again. Now the loop starts from the beginning: it tries to create a Cognito user that already exists, or sends the first person their tokens twice. A database transaction cannot save us, because it cannot roll back an email or a confirmed blockchain transaction.
+
+The direct approach also ties every step to the least reliable one. If the wallet service is down for a minute, the entire invitation fails, including the parts that had nothing to do with wallets.
+
+## What Is a Background Job?
+
+A background job is work that runs outside the request that asked for it.
+
+Think of a post office. You hand over a package, get a receipt, and leave. You do not stand at the counter until the package reaches Berlin. The receipt is the HTTP response, and the delivery is the background job.
+
+The question that decides what goes where is: **what does the user need right now?** In our case, they need to know that the platform accepted the invitations. They do not need to watch a blockchain confirm a transaction.
+
+Three pieces make it work:
+
+| Piece | Role | In the invite flow |
+|-------|------|--------------------|
+| Producer | Describes the work and puts it in the queue | The API endpoint |
+| Queue | Stores jobs until someone can process them | SQS, RabbitMQ, Redis |
+| Worker | Takes a job, runs it, and reports that it is done | A separate Lambda or process |
+
+The endpoint becomes short. It validates the input, records what was asked, enqueues one job per invitee, and answers:
+
+```ts
+export async function handler(event) {
+  const { invitees, token } = parseBody(event);
+
+  const batch = await db.createBatch(invitees, token);
+  await queue.send(
+    batch.invitations.map(({ id }) => ({ type: "invite-user", invitationId: id })),
+  );
+
+  return { statusCode: 202, body: JSON.stringify({ batchId: batch.id }) };
+}
+```
+
+The status code matters. `202 Accepted` means "I have your request and will process it", which is exactly what happened. The frontend uses `batchId` to ask for progress and can show "3 of 5 invitations completed" instead of a spinner.
+
+The messages carry an ID, not the whole user. A queue stores text, so the payload must be serializable, and an ID lets the worker read the current state from the database instead of a copy that may be out of date.
+
+## How Workers Process a Queue
+
+A worker does one thing in a loop: take a job, run it, acknowledge it. It does not care who produced the job or how many are waiting.
+
+That makes capacity easy to change. If the queue grows faster than it drains, add workers. Try it, then make a worker crash halfway through a job:
+
+<WorkerPool />
+
+The crash shows why workers acknowledge a job **after** finishing it. When a worker takes a job, the queue hides the message instead of deleting it. If the acknowledgment never arrives, the message becomes visible again and another worker picks it up. SQS calls this period the **visibility timeout**. Set it longer than your slowest job, or a second worker will start a job that the first is still running.
+
+More workers help only until something else saturates. Ten workers calling a wallet service that accepts five requests per second will produce errors, not speed. Blockchain transactions have their own version of this: transactions from one account carry a sequential number, the nonce, so workers that sign with the same account must coordinate. Scale the part that is the bottleneck, and cap concurrency where the dependency requires it.
+
+## The Invite Flow With Jobs
+
+Moving the whole loop into one long job would fix the timeout, but a failure at the last step would still rerun everything. It is better to give each step its own job, and let each one enqueue the next when it succeeds:
+
+```mermaid
+flowchart TD
+  A[POST /invitations] -->|one job per invitee| B[Invite user<br/>Cognito + email]
+  A -.->|202 Accepted| U[User keeps working]
+  B --> C[Create user in database]
+  C --> D{Has a wallet?}
+  D -->|No| E[Create wallet]
+  D -->|Yes| F[Whitelist wallet]
+  E --> F
+  F --> G[Send tokens]
+```
+
+This changes how the button behaves:
+
+- **The response is immediate**, for one invitee or for fifty.
+- **The 29 seconds stop mattering.** That limit applies to the request. A Lambda that consumes a queue can run for up to 15 minutes, and each job needs only a fraction of that.
+- **Invitees are independent.** If one invitation fails, the others continue.
+- **Failures are local.** If the wallet service is down, only that step retries. Nobody gets a second email.
+- **Progress is visible.** Each invitation has a status in the database, so you know who is waiting for what.
+
+### Who Decides What Comes Next?
+
+There are two ways to connect the steps. In **choreography**, each job knows which one follows, like a jazz band where each musician reacts to the others. In **orchestration**, a central component such as AWS Step Functions holds the score and tells each step when to play.
+
+Choreography is enough for two or three steps. As branches, retries, and "what state is this in?" questions pile up, an orchestrator pays for the extra piece you have to maintain. The invite flow, with five steps and a branch, is close to that line.
+
+## Design for Failure
+
+Background jobs do not remove failures. They give you a place to handle them.
+
+### Assume Every Job Runs Twice
+
+Most queues guarantee **at-least-once** delivery. If a worker finishes a job and dies before acknowledging it, the job runs again. For an email, that is annoying. For a token transfer, it is a duplicate payment.
+
+The answer is **idempotency**: running a job twice must leave the system in the same state as running it once. Checking "did I already send this?" before sending is not enough, because the worker can crash between sending the transaction and recording it. The safe order is to save the signed transaction first:
+
+```ts
+async function sendTokens({ invitationId }) {
+  let transfer = await db.transfers.find(invitationId);
+  if (transfer?.status === "confirmed") return;
+
+  if (!transfer) {
+    const signedTx = await signTransfer(invitationId);
+    // invitationId is unique: a second worker fails here, before sending
+    transfer = await db.transfers.insert({ invitationId, signedTx });
+  }
+
+  await chain.broadcast(transfer.signedTx);
+  await chain.waitForConfirmation(transfer.signedTx);
+  await db.transfers.markConfirmed(invitationId);
+}
+```
+
+A retry broadcasts the same signed transaction. Its nonce is valid only once, so the blockchain can include it only once.
+
+### Retry With Patience
+
+If a service is down, calling it again every second makes its recovery harder. With **exponential backoff**, each retry waits longer than the last: 1 second, then 2, 4, 8. Adding some randomness to each wait keeps hundreds of failed jobs from retrying at the same instant.
+
+Retry only what can succeed later. A `503` deserves another attempt. An invalid email address does not.
+
+### Know When to Stop
+
+After a maximum number of attempts, move the job to a **dead letter queue**: a separate queue for jobs that need a person to look at them. Set an alert on it, because a job there means an invitation that will not complete by itself.
+
+The other number to watch is how many jobs are waiting. If it keeps growing, the workers are not keeping up.
+
+## When You Do Not Need Them
+
+A queue is one more system to deploy, monitor, and debug. The flow becomes harder to follow, and the frontend must handle a "pending" state that did not exist before.
+
+If the work takes 50 milliseconds, or the user cannot continue without the result, do it in the request. Background jobs fit when the work is slow, depends on external services, or grows with the input. The invite button was all three.
+
+---
+
+The endpoint's job is to accept the work, not to finish it. Answer the user as soon as you can, give each step its own job, and write every job as if it will run twice.
+
+## References
+
+- [Background Tasks, Queues, and Workers: The Complete Guide for Backend Developers](https://medium.com/@moizsardar056/background-tasks-queues-and-workers-the-complete-guide-for-backend-developers-a69699c2fb1a), by Moizsardar
+- [Por qué tu API explota con 100 usuarios](https://www.youtube.com/watch?v=myn4RfKoe-g), by VT Security (in Spanish)

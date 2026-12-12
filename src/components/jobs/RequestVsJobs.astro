@@ -1,0 +1,239 @@
+---
+import "../lora/lora.css";
+
+// Illustrative durations in seconds. One invitee fits in the limit, two do not.
+const STEPS = [
+  { name: "Invite + database", seconds: 3, color: "var(--lora-beacon)" },
+  { name: "Create wallet", seconds: 3, color: "var(--lora-request)" },
+  { name: "Whitelist", seconds: 8, color: "var(--lora-schedule)" },
+  { name: "Send tokens", seconds: 8, color: "var(--lora-data)" },
+];
+const LIMIT = 29;
+const AXIS = 32;
+const RESPONSE = 0.3;
+const COUNTS = [1, 2, 5];
+const MAX = Math.max(...COUNTS);
+const PER_INVITEE = STEPS.reduce((sum, s) => sum + s.seconds, 0);
+
+const segments = (offset: number, limit = AXIS) => {
+  let start = offset;
+  return STEPS.map((step) => {
+    const from = start;
+    start += step.seconds;
+    const to = Math.min(start, limit);
+    return { color: step.color, from, to };
+  }).filter((s) => s.to > s.from);
+};
+const pct = (seconds: number) => `${(seconds / AXIS) * 100}%`;
+const place = (s: { from: number; to: number; color: string }) =>
+  `left:${pct(s.from)};width:${pct(s.to - s.from)};background:${s.color}`;
+const invitees = Array.from({ length: MAX }, (_, i) => i);
+---
+
+<figure
+  class="lora lora-figure rj not-prose"
+  data-request-vs-jobs
+  data-per-invitee={PER_INVITEE}
+  data-limit={LIMIT}
+  data-axis={AXIS}
+  data-response={RESPONSE}
+>
+  <div class="lora-card rj-card">
+    <div class="rj-bar">
+      <div class="lora-seg" role="group" aria-label="Number of invitees">
+        {COUNTS.map((n) => (
+          <button type="button" class="lora-btn" aria-pressed={n === 2 ? "true" : "false"} data-count={n}>
+            {n} {n === 1 ? "invitee" : "invitees"}
+          </button>
+        ))}
+      </div>
+      <span class="rj-clock"><span data-clock>0.0</span> s</span>
+      <button type="button" class="lora-btn" data-play>Play</button>
+    </div>
+
+    <div class="rj-plot">
+      <div class="rj-head"><strong>Everything in the request</strong><span data-sync></span></div>
+      <div class="rj-lane">
+        {invitees.map((i) =>
+          segments(i * PER_INVITEE, LIMIT).map((s) => <i data-invitee={i} style={place(s)} />),
+        )}
+        <b class="rj-limit" style={`left:${pct(LIMIT)}`}></b>
+      </div>
+
+      <div class="rj-head"><strong>Background jobs</strong><span data-async></span></div>
+      {invitees.map((i) => (
+        <div class="rj-lane" data-invitee={i}>
+          {segments(RESPONSE).map((s) => <i style={place(s)} />)}
+        </div>
+      ))}
+      <div class="rj-axis" aria-hidden="true">
+        <span style="left:0">0 s</span>
+        <span style={`left:${pct(10)}`}>10 s</span>
+        <span style={`left:${pct(20)}`}>20 s</span>
+        <span class="rj-axis-limit" style={`left:${pct(LIMIT)}`}>29 s</span>
+      </div>
+    </div>
+
+    <ul class="rj-legend">
+      {STEPS.map((s) => (
+        <li><span class="lora-swatch" style={`background:${s.color}`}></span>{s.name}</li>
+      ))}
+    </ul>
+  </div>
+  <figcaption class="lora-caption">
+    Illustrative timings, with one worker per invitee. Each row is a worker; the request does it all in one.
+  </figcaption>
+</figure>
+
+<style>
+  .rj-card {
+    padding: 1rem;
+  }
+  .rj-bar,
+  .rj-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+  }
+  .rj-clock {
+    margin-left: auto;
+    font-size: 0.8125rem;
+    color: var(--lora-muted);
+  }
+  .rj-head {
+    margin: 1.25rem 0 0.5rem;
+    font-size: 0.8125rem;
+    color: var(--lora-muted);
+  }
+  .rj-head strong {
+    font-weight: 600;
+    color: var(--lora-ink);
+  }
+  .rj-head :global([data-tone="bad"]) {
+    color: var(--lora-collision);
+  }
+  .rj-head :global([data-tone="good"]) {
+    color: var(--lora-data);
+  }
+  .rj-lane {
+    position: relative;
+    height: 1.25rem;
+    margin-top: 0.25rem;
+    border-radius: 0.25rem;
+    background: var(--lora-surface);
+  }
+  .rj-lane[hidden],
+  .rj-lane i[hidden] {
+    display: none;
+  }
+  .rj-lane i {
+    position: absolute;
+    inset-block: 0;
+    border-right: 1px solid var(--lora-panel);
+  }
+  /* Reveals the lane up to the current time */
+  .rj-lane::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 0 var(--now, 0%);
+    background: var(--lora-surface);
+    opacity: 0.85;
+  }
+  .rj-limit {
+    position: absolute;
+    z-index: 1;
+    inset-block: -0.25rem;
+    border-left: 2px dashed var(--lora-collision);
+  }
+  .rj-axis {
+    position: relative;
+    height: 1rem;
+    margin-top: 0.375rem;
+    font-size: 0.6875rem;
+    color: var(--lora-muted);
+  }
+  .rj-axis span {
+    position: absolute;
+  }
+  .rj-axis .rj-axis-limit {
+    color: var(--lora-collision);
+    transform: translateX(-50%);
+  }
+  .rj-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin-top: 1rem;
+    font-size: 0.75rem;
+    color: var(--lora-muted);
+  }
+  .rj-legend li {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+</style>
+
+<script>
+  import { createPlayer } from "@lib/jobs-demo";
+
+  function setup(root: HTMLElement) {
+    const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const perInvitee = Number(root.dataset.perInvitee);
+    const limit = Number(root.dataset.limit);
+    const axis = Number(root.dataset.axis);
+    const response = Number(root.dataset.response);
+    const counts = [...root.querySelectorAll<HTMLButtonElement>("[data-count]")];
+    let count = 2;
+
+    const say = (el: HTMLElement, text: string, tone = "") => {
+      el.textContent = text;
+      el.dataset.tone = tone;
+    };
+
+    function render(t: number) {
+      root.style.setProperty("--now", `${(t / axis) * 100}%`);
+      $("[data-clock]").textContent = t.toFixed(1);
+
+      const total = count * perInvitee;
+      const sync = $("[data-sync]");
+      if (t >= total && total <= limit) say(sync, `200 OK after ${total} s`, "good");
+      else if (t >= limit) say(sync, `504 after ${limit} s, ${Math.floor(limit / perInvitee)} of ${count} done`, "bad");
+      else say(sync, "User waits…");
+
+      const done = t >= response + perInvitee ? count : 0;
+      const async_ = $("[data-async]");
+      if (t < response) say(async_, "User waits…");
+      else say(async_, `202 after ${response} s, ${done} of ${count} done`, "good");
+    }
+
+    function showCount() {
+      for (const el of root.querySelectorAll<HTMLElement>("[data-invitee]")) {
+        el.hidden = Number(el.dataset.invitee) >= count;
+      }
+      for (const b of counts) b.setAttribute("aria-pressed", String(Number(b.dataset.count) === count));
+    }
+
+    showCount();
+    const player = createPlayer(root, $<HTMLButtonElement>("[data-play]"), 3.5, () => axis, render);
+    for (const b of counts) {
+      b.addEventListener("click", () => {
+        count = Number(b.dataset.count);
+        showCount();
+        player.restart();
+      });
+    }
+    return player.destroy;
+  }
+
+  let cleanups: (() => void)[] = [];
+  document.addEventListener("astro:page-load", () => {
+    cleanups = [...document.querySelectorAll<HTMLElement>("[data-request-vs-jobs]")].map(setup);
+  });
+  document.addEventListener("astro:before-swap", () => {
+    for (const c of cleanups) c();
+    cleanups = [];
+  });
+</script>

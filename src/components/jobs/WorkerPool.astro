@@ -1,0 +1,241 @@
+---
+import { JOBS, simulateQueue } from "@lib/jobs-demo";
+import "../lora/lora.css";
+
+const COUNTS = [1, 3, 6];
+const MAX = Math.max(...COUNTS);
+
+// Fails the build if the simulation ever loses or duplicates a job
+for (const n of COUNTS) {
+  const finished = simulateQueue(n, true).filter((a) => !a.crashed);
+  if (
+    new Set(finished.map((a) => a.job)).size !== JOBS ||
+    finished.length !== JOBS
+  ) {
+    throw new Error(
+      `WorkerPool: ${n} workers must finish each job exactly once`,
+    );
+  }
+}
+---
+
+<figure class="lora lora-figure wp not-prose" data-worker-pool>
+  <div class="lora-card wp-card">
+    <div class="wp-bar">
+      <div class="lora-seg" role="group" aria-label="Number of workers">
+        {COUNTS.map((n) => (
+          <button type="button" class="lora-btn" aria-pressed={n === 3 ? "true" : "false"} data-count={n}>
+            {n} {n === 1 ? "worker" : "workers"}
+          </button>
+        ))}
+      </div>
+      <button type="button" class="lora-btn" aria-pressed="false" data-crash>Crash a worker</button>
+      <button type="button" class="lora-btn wp-play" data-play>Play</button>
+    </div>
+
+    <div class="wp-stage" aria-hidden="true">
+      <span class="lora-label wp-col" style="left:0">Queue</span>
+      <span class="lora-label wp-col" style="left:36%">Workers</span>
+      <span class="lora-label wp-col" style="left:72%">Done</span>
+      {Array.from({ length: MAX }, (_, i) => (
+        <div class="wp-worker" style={`top:${1.75 + i * 2.25}rem`} data-worker={i}>
+          <span class="wp-progress"></span>
+        </div>
+      ))}
+      {Array.from({ length: JOBS }, (_, i) => <span class="wp-job" data-job={i + 1}>{i + 1}</span>)}
+    </div>
+
+    <p class="wp-status" data-status></p>
+  </div>
+  <figcaption class="lora-caption">
+    Twelve jobs of different lengths, in simulated seconds.
+  </figcaption>
+</figure>
+
+<style>
+  .wp-card {
+    padding: 1rem;
+  }
+  .wp-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .wp-play {
+    margin-left: auto;
+  }
+  .wp-stage {
+    position: relative;
+    height: 15.25rem;
+    margin-top: 1.25rem;
+  }
+  .wp-col {
+    position: absolute;
+    top: 0;
+  }
+  .wp-worker {
+    position: absolute;
+    left: 36%;
+    width: 28%;
+    height: 2rem;
+    border: 1px solid var(--lora-line-strong);
+    border-radius: 0.5rem;
+    background: var(--lora-surface);
+    overflow: hidden;
+  }
+  .wp-worker[hidden] {
+    display: none;
+  }
+  .wp-worker[data-crashed] {
+    border-color: var(--lora-collision);
+  }
+  .wp-worker[data-crashed]::after {
+    content: "crashed";
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 0.6875rem;
+    color: var(--lora-collision);
+  }
+  .wp-progress {
+    display: block;
+    height: 100%;
+    background: var(--lora-schedule);
+    opacity: 0.25;
+    transform: scaleX(var(--progress, 0));
+    transform-origin: left;
+  }
+  .wp-job {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 1px solid transparent;
+    border-radius: 0.375rem;
+    background: var(--lora-schedule);
+    color: #fff;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    transition: left 0.3s ease, top 0.3s ease, background-color 0.3s;
+  }
+  .wp-job[data-state="done"] {
+    background: var(--lora-data);
+  }
+  .wp-job[data-state="hidden"] {
+    border: 1px dashed var(--lora-collision);
+    background: var(--lora-panel);
+    color: var(--lora-collision);
+  }
+  html.dark .wp-job:not([data-state="hidden"]) {
+    color: #191919;
+  }
+  .wp-status {
+    min-height: 2.5rem;
+    margin-top: 0.75rem;
+    font-size: 0.8125rem;
+    color: var(--lora-muted);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wp-job {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import { createPlayer, JOBS, simulateQueue } from "@lib/jobs-demo";
+
+  function setup(root: HTMLElement) {
+    const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const counts = [...root.querySelectorAll<HTMLButtonElement>("[data-count]")];
+    const workers = [...root.querySelectorAll<HTMLElement>("[data-worker]")];
+    const jobs = [...root.querySelectorAll<HTMLElement>("[data-job]")];
+    const crashButton = $("[data-crash]");
+    const status = $("[data-status]");
+    let count = 3;
+    let crash = false;
+    let attempts = simulateQueue(count, crash);
+
+    const duration = () => Math.max(...attempts.map((a) => a.end));
+
+    // Three tiles per row in the queue and done columns
+    const tile = (el: HTMLElement, left: number, index: number) => {
+      el.style.left = `calc(${left}% + ${(index % 3) * 1.75}rem)`;
+      el.style.top = `${1.75 + Math.floor(index / 3) * 1.75}rem`;
+    };
+
+    function render(t: number) {
+      const finished = attempts
+        .filter((a) => !a.crashed && a.end <= t)
+        .sort((a, b) => a.end - b.end)
+        .map((a) => a.job);
+      const running = attempts.filter((a) => a.start <= t && t < a.end);
+      const failed = attempts.find((a) => a.crashed && a.end <= t);
+      const hidden = failed && t < failed.retryAt ? failed.job : 0;
+
+      workers.forEach((el, i) => {
+        const a = running.find((r) => r.worker === i);
+        el.style.setProperty("--progress", String(a ? ((t - a.start) / (a.end - a.start)) * (a.crashed ? 0.5 : 1) : 0));
+        el.toggleAttribute("data-crashed", failed?.worker === i && t < failed.end + 1);
+      });
+
+      let waiting = 0;
+      jobs.forEach((el, i) => {
+        const job = i + 1;
+        const a = running.find((r) => r.job === job);
+        const done = finished.indexOf(job);
+        if (done >= 0) tile(el, 72, done);
+        else if (a) {
+          el.style.left = "calc(36% + 0.25rem)";
+          el.style.top = `${2 + a.worker * 2.25}rem`;
+        } else tile(el, 0, waiting++);
+        el.dataset.state = done >= 0 ? "done" : job === hidden ? "hidden" : "";
+      });
+
+      if (finished.length === JOBS) {
+        const retried = crash ? " The job from the crashed worker ran again, and none was lost." : "";
+        status.textContent = `Queue drained in ${duration().toFixed(1)} s.${retried}`;
+      } else if (hidden) {
+        status.textContent = `The worker died with job ${hidden}. The queue keeps it hidden until the visibility timeout expires.`;
+      } else {
+        status.textContent = `${waiting} waiting, ${running.length} running, ${finished.length} done.`;
+      }
+    }
+
+    function update() {
+      attempts = simulateQueue(count, crash);
+      workers.forEach((el, i) => {
+        el.hidden = i >= count;
+      });
+      for (const b of counts) b.setAttribute("aria-pressed", String(Number(b.dataset.count) === count));
+      crashButton.setAttribute("aria-pressed", String(crash));
+    }
+
+    update();
+    const player = createPlayer(root, $<HTMLButtonElement>("[data-play]"), 3, duration, render);
+    for (const b of counts) {
+      b.addEventListener("click", () => {
+        count = Number(b.dataset.count);
+        update();
+        player.restart();
+      });
+    }
+    crashButton.addEventListener("click", () => {
+      crash = !crash;
+      update();
+      player.restart();
+    });
+    return player.destroy;
+  }
+
+  let cleanups: (() => void)[] = [];
+  document.addEventListener("astro:page-load", () => {
+    cleanups = [...document.querySelectorAll<HTMLElement>("[data-worker-pool]")].map(setup);
+  });
+  document.addEventListener("astro:before-swap", () => {
+    for (const c of cleanups) c();
+    cleanups = [];
+  });
+</script>
