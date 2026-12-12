@@ -1,66 +1,146 @@
 ---
 title: "EETAC GO"
-description: "Full stack Mobile Application"
+description: "A treasure hunt around a university campus, with a map, hidden QR codes and chat."
 date: "Jun 29, 2023"
 repoURL: "https://github.com/paugarcia32/EETAC-GO"
 tags: ["Express.js", "Flutter", "MongoDB", "Teamwork"]
 ---
-import FeatureGrid from "../../../components/FeatureGrid.astro";
+import ChallengeDemo from "@components/eetac-go/ChallengeDemo.astro";
+import Screens from "@components/eetac-go/Screens.astro";
+import badgeAmateur from "./images/badge-amateur.webp";
+import badgeBecari from "./images/badge-becari.webp";
+import badgeCMaster from "./images/badge-c-master.webp";
+import badgeJunior from "./images/badge-junior.webp";
+import badgeSensei from "./images/badge-sensei.webp";
+import banner from "./images/banner.webp";
+import chatRooms from "./images/chat-rooms.webp";
+import loginDark from "./images/login-dark.webp";
+import loginLight from "./images/login-light.webp";
+import profile from "./images/profile.webp";
+import website from "./images/website.webp";
+
+export const badges = [
+  { name: "Becari", image: badgeBecari },
+  { name: "Junior", image: badgeJunior },
+  { name: "Amateur", image: badgeAmateur },
+  { name: "Sensei", image: badgeSensei },
+  { name: "C-Master", image: badgeCMaster },
+];
+
+<img src={banner.src} width={banner.width} height={banner.height} alt="EETAC GO logo next to an open treasure chest with a map pin and a QR code" class="not-prose w-full" />
 
 ## Project Overview
 
-EETAC GO is a mobile application designed for CBL (Campus Baix Llobregat) students to discover, explore, and enjoy the campus. The app lets users complete location-based challenges by finding hidden QR codes around the campus, while also connecting with other users through a built-in community chat.
+EETAC GO turns a university campus into a treasure hunt. The map shows chests scattered around the Campus del Baix Llobregat (CBL). Each one holds a challenge with clues that lead to a real place, and at that place there is a hidden QR code. Scan it and you earn experience, level up and collect badges.
 
-This was a semester-long university project developed by a team of 5 members. It was our first experience working with Agile methodologies at this scale, combining **SCRUM** for sprint planning and backlog management with **XP (Extreme Programming)** practices for code quality and collaboration.
+We built it for two kinds of people: students who walk past the same buildings every day, and visitors who have never seen them. The hunt gives both a reason to explore, and a chat room per challenge gives them someone to ask when they get stuck.
 
----
+It was a semester-long university project by a team of five, and it covers the whole stack: a Flutter app, a TypeScript backend, a database and a website to present it.
 
-## Tech Stack
+## Play a round
 
-| Layer | Technology |
-|-------|-----------|
-| Mobile app | Flutter (Dart) |
-| Backend API | Node.js + Express.js |
-| Database | MongoDB |
-| Tooling | GitHub, Docker Hub, MongoDB Compass |
+This is the core loop of the app. Solve the five chests and watch the progress bar.
 
-The mobile app was built with Flutter, giving us cross-platform support for both iOS and Android from a single codebase. The backend exposes a REST API built with Express.js, and MongoDB was chosen as the database for its flexible document model, well-suited to the varied data structures of the app.
+<ChallengeDemo />
 
----
+## What happens when you scan
 
-## Design Process
+The phone never decides whether a code is right. It sends the scanned text to the backend, which keeps the answer, awards the experience and checks whether that challenge completed a route:
 
-Working as a team of 5 over a full semester, we organized the project into sprints following the SCRUM framework. Each sprint had defined goals, a backlog review, and a retrospective. It was the first time most of us applied this methodology in practice, and it shaped how we approached planning and task distribution.
+```mermaid
+sequenceDiagram
+  participant App as Flutter app
+  participant API as Express API
+  participant DB as MongoDB
+  App->>API: Scanned text + challenge + user
+  API->>DB: Find the challenge
+  DB-->>API: Expected answer
+  alt Code matches
+    API->>DB: Record challenge, add XP
+    API->>DB: Add badge if the route is complete
+    API-->>App: ANSWER_OK / level / XP
+  else Code differs
+    API-->>App: ANSWER_NOK
+  end
+```
 
-XP practices helped us keep code quality consistent: we adopted pair programming sessions for complex features and kept the codebase reviewed within the team before merging.
+Every challenge sets its own reward. At 100 XP the user goes up one level and the remainder carries over. The map only asks for challenges the user has not solved yet, so chests disappear as the hunt advances.
 
-Key technical decisions made during the process:
+Challenges are grouped into **routes**, and finishing every challenge of a route unlocks its badge:
 
-- **Flutter over native**: A single codebase for iOS and Android reduced complexity for a team without mobile specialists.
-- **MongoDB**: Document-based storage made it easy to iterate on data models during early sprints without rigid schema migrations.
-- **REST API with Express.js**: Straightforward to build and integrate with the Flutter client using standard HTTP requests.
-- **Docker**: Used to containerize the backend, making local development consistent across team members' machines.
+<div class="not-prose my-8 grid grid-cols-5 gap-3 text-center">
+  {badges.map((badge) => (
+    <div>
+      <img src={badge.image.src} width={badge.image.width} height={badge.image.height} alt="" loading="lazy" class="mx-auto aspect-square w-full max-w-20 rounded-full object-cover" />
+      <div class="mt-2 text-xs font-medium">{badge.name}</div>
+    </div>
+  ))}
+</div>
 
----
+## Beyond the map
 
-## Features
+The other tabs turn a solo hunt into something shared. In **Discover**, users search for other players and follow them. The other two look like this:
 
-<FeatureGrid
-  columns={3}
+<Screens
   items={[
-    { icon: "viewfinder-circle", title: "Campus Map", description: "Interactive map with live location, itineraries, and challenges displayed on top." },
-    { icon: "document", title: "QR Challenges", description: "Complete activities by finding hidden QR codes at physical locations on campus." },
-    { icon: "signal", title: "Community Chat", description: "Each challenge has its own global chat room to connect with other participants." },
-    { icon: "magnifying-glass", title: "Discover", description: "Browse all active accounts, filter by name, and follow or unfollow users." },
-    { icon: "bolt", title: "Badges & Levels", description: "Earn badges and level up by completing routes, adding a gamification layer." },
-    { icon: "tv", title: "Multilingual", description: "Available in Spanish, Catalan, English, and Chinese, with dark and light mode." },
+    { image: chatRooms, alt: "List of chat rooms, one for each challenge", title: "Chat", text: "One room per challenge, shared by everyone playing, to trade hints." },
+    { image: profile, alt: "User profile with level bar, followers and account options", title: "Profile", text: "Level progress, followers, badges and the history of solved challenges." },
   ]}
 />
 
----
+The app follows a dark or a light theme, and it speaks Catalan, Spanish, English and Chinese. Users sign in with an email and password or with their Google account.
+
+<Screens
+  items={[
+    { image: loginDark, alt: "Login screen in dark mode", title: "Dark mode", text: "White and red on near-black, the look of the brand." },
+    { image: loginLight, alt: "Login screen in light mode", title: "Light mode", text: "The same layout, easier to read outdoors in full sun." },
+  ]}
+/>
+
+We also built a website, in Flutter too, to introduce the app and link to the download:
+
+<img src={website.src} width={website.width} height={website.height} alt="EETAC GO website with a phone mockup and the text Download our app" loading="lazy" class="not-prose w-full rounded-lg border border-black/10 dark:border-white/10" />
+
+## How it's built
+
+```mermaid
+flowchart LR
+  App["Flutter app"]
+  API["Express REST API"]
+  IO["Socket.IO server"]
+  FB["Firebase"]
+  DB[("MongoDB")]
+  OSM["OpenStreetMap"]
+  App -->|"challenges, users"| API
+  API --> DB
+  App -->|"chat rooms"| IO
+  App -->|"messages, photos, Google sign-in"| FB
+  App -->|"map tiles"| OSM
+```
+
+| Layer | Technology |
+|-------|-----------|
+| Mobile app and website | Flutter (Dart) |
+| Map and location | `flutter_map` with OpenStreetMap, `geolocator` |
+| Backend API | Node.js, Express.js, TypeScript |
+| Database | MongoDB with Mongoose |
+| Chat | Socket.IO for rooms, Cloud Firestore for messages |
+| Accounts | JWT sessions, bcrypt password hashes, Google sign-in |
+| Deployment | Docker |
+
+- **Flutter over native.** One codebase covers iOS and Android, which suited a team without mobile specialists.
+- **MongoDB.** Documents let us change the data models during the first sprints without writing migrations.
+- **Docker.** A containerised backend gave all five of us the same environment.
+
+## Working as a team of five
+
+For most of us this was the first project run with an Agile process. We used **SCRUM** to plan: each sprint had its goals, a backlog review and a retrospective. From **Extreme Programming** we took pair programming for the complex features and code review before every merge.
+
+## Known limits
+
+- **A photo of the code is enough.** The server compares the QR text but not the player's position, so a shared picture solves the challenge from home. Checking the GPS distance to the chest would close that gap.
+- **The scan endpoint trusts the user ID it receives.** Most routes require a session token, but this one does not. It should take the user from the token.
 
 ## Conclusions
 
-EETAC GO taught us how to build a full-stack application with Flutter, Express.js, and MongoDB, and how to work within a structured Agile process with a real team, deadlines, and a shared codebase.
-
-Managing a project across 5 people, coordinating sprints, resolving merge conflicts, and making collective architecture decisions taught us as much as the technology itself. The result is a functional, cross-platform mobile application with real features: location-based challenges, live chat, social profiles, and a gamification system.
+EETAC GO was a lesson in both software and coordination. Connecting a mobile app, an API, a database and a chat taught us how the pieces of a product fit together. Sharing that work between five people, with sprints, merge conflicts and a deadline, taught us just as much.
