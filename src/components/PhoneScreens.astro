@@ -1,0 +1,30 @@
+---
+import type { ImageMetadata } from "astro";
+
+interface Props {
+  items: { image: ImageMetadata; alt: string; title: string; text: string }[];
+}
+
+const { items } = Astro.props;
+---
+
+<div class="not-prose my-8 grid grid-cols-2 gap-4 sm:gap-6">
+  {items.map((item) => (
+    <figure>
+      <div class="flex justify-center rounded-2xl bg-ivory-dark p-4 dark:bg-slate-medium sm:p-6">
+        <img
+          src={item.image.src}
+          width={item.image.width}
+          height={item.image.height}
+          alt={item.alt}
+          loading="lazy"
+          class="w-full max-w-44 rounded-2xl"
+        />
+      </div>
+      <figcaption class="mt-3 text-xs leading-normal text-cloud-dark dark:text-cloud-light">
+        <strong class="block text-sm font-semibold text-slate-dark dark:text-ivory-light">{item.title}</strong>
+        {item.text}
+      </figcaption>
+    </figure>
+  ))}
+</div>

@@ -146,7 +146,9 @@ body {
 .mermaid .node circle,
 .mermaid .node ellipse,
 .mermaid .node polygon,
-.mermaid .node path {
+.mermaid .node path,
+.mermaid rect.actor,
+.mermaid .labelBox {
   fill: var(--mermaid-node-bg) !important;
   stroke: var(--mermaid-node-border) !important;
 }
@@ -157,13 +159,15 @@ body {
 }
 
 .mermaid text,
+.mermaid tspan,
 .mermaid .nodeLabel,
 .mermaid .cluster-label span {
   fill: var(--mermaid-node-text) !important;
   color: var(--mermaid-node-text) !important;
 }
 
-.mermaid .edgeLabel {
+.mermaid .edgeLabel,
+.mermaid .edgeLabel p {
   background-color: var(--mermaid-edge-label-bg) !important;
   color: var(--mermaid-edge-label-text) !important;
 }
@@ -173,11 +177,14 @@ body {
 }
 
 .mermaid .edgePath path,
-.mermaid .flowchart-link {
+.mermaid .flowchart-link,
+.mermaid .messageLine0,
+.mermaid .messageLine1 {
   stroke: var(--mermaid-edge-color) !important;
 }
 
-.mermaid marker {
+.mermaid marker,
+.mermaid marker path {
   fill: var(--mermaid-arrow-color) !important;
   stroke: var(--mermaid-arrow-color) !important;
 }

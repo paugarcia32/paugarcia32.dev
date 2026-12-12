@@ -1,0 +1,357 @@
+---
+import badge from "../../content/projects/eetac-go/images/badge-junior.webp";
+import map from "../../content/projects/eetac-go/images/map.webp";
+import passed from "../../content/projects/eetac-go/images/passed.webp";
+import scan from "../../content/projects/eetac-go/images/scan.webp";
+import wrongCode from "../../content/projects/eetac-go/images/wrong-code.webp";
+
+const screens = [
+  { id: "map", image: map, alt: "Campus map with five treasure chests" },
+  { id: "scan", image: scan, alt: "QR scanner screen" },
+  {
+    id: "wrong",
+    image: wrongCode,
+    alt: "Error: the scanned code does not match the challenge",
+  },
+  {
+    id: "passed",
+    image: passed,
+    alt: "Challenge passed, 25 experience points awarded",
+  },
+];
+
+// Chest positions on the map screenshot, in % of its size
+const chests = [
+  { x: 54, y: 17 },
+  { x: 76, y: 16 },
+  { x: 48, y: 52.5 },
+  { x: 29.5, y: 59 },
+  { x: 22, y: 64.5 },
+];
+---
+
+<figure class="eg not-prose my-10" data-eetac-demo data-screen="map">
+  <div class="eg-card">
+    <div class="eg-phone">
+      {screens.map((s) => (
+        <img
+          src={s.image.src}
+          width={s.image.width}
+          height={s.image.height}
+          alt={s.alt}
+          loading="lazy"
+          data-view={s.id}
+          hidden={s.id !== "map"}
+        />
+      ))}
+      <div data-chests>
+        {chests.map((c, i) => (
+          <button
+            type="button"
+            class="eg-chest"
+            style={`left:${c.x}%;top:${c.y}%`}
+            aria-label={`Open challenge ${i + 1}`}
+            data-chest
+          />
+        ))}
+      </div>
+    </div>
+
+    <div class="eg-panel">
+      <div aria-live="polite">
+        <p class="eg-title" data-title></p>
+        <p class="eg-text" data-text></p>
+      </div>
+
+      <div class="eg-actions">
+        <button type="button" class="eg-btn eg-primary" data-action="right" hidden>Scan the hidden code</button>
+        <button type="button" class="eg-btn" data-action="wrong" hidden>Scan another code</button>
+        <button type="button" class="eg-btn eg-primary" data-action="back" hidden>Back to the map</button>
+        <button type="button" class="eg-btn" data-action="reset" hidden>Play again</button>
+      </div>
+
+      <div class="eg-progress">
+        <div class="eg-row"><b data-level></b><span data-xp></span></div>
+        <div class="eg-bar" aria-hidden="true"><div data-fill></div></div>
+        <div class="eg-row eg-route"><span>Route</span><span data-route></span></div>
+        <div class="eg-badge" data-badge>
+          <img src={badge.src} width={badge.width} height={badge.height} alt="" loading="lazy" />
+          <span data-badge-text></span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <figcaption class="eg-caption">
+    Real screenshots, playable. Tap a chest to start. The demo groups the five chests into one route
+    and gives each the 25 XP shown in the screenshot.
+  </figcaption>
+</figure>
+
+<style>
+  .eg {
+    --eg-red: #df4242;
+    --eg-ink: #191919;
+    --eg-muted: #666663;
+    --eg-line: rgba(25, 25, 25, 0.16);
+    --eg-panel: #f0f0eb;
+    color: var(--eg-ink);
+  }
+  :global(html.dark) .eg {
+    --eg-ink: #fafaf7;
+    --eg-muted: #bfbfba;
+    --eg-line: rgba(250, 250, 247, 0.16);
+    --eg-panel: #262625;
+  }
+  .eg-card {
+    display: grid;
+    grid-template-columns: 15rem 1fr;
+    gap: 1.75rem;
+    align-items: center;
+    padding: 1.5rem;
+    border-radius: 1rem;
+    background: var(--eg-panel);
+  }
+  .eg-phone {
+    position: relative;
+    width: 100%;
+    max-width: 15rem;
+    margin: 0 auto;
+    aspect-ratio: 1080 / 2258;
+    border: 6px solid #0d0d0d;
+    border-radius: 1.75rem;
+    background: #191919;
+    overflow: hidden;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+  }
+  .eg-phone img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .eg-chest {
+    position: absolute;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1;
+    color: #fff;
+    box-shadow: 0 0 0 2px var(--eg-red);
+    animation: eg-pulse 1.8s ease-out infinite;
+  }
+  .eg-chest:disabled {
+    background: #3c9a4c;
+    box-shadow: 0 0 0 2px #fff;
+    animation: none;
+  }
+  .eg-chest:disabled::after {
+    content: "✓";
+  }
+  @keyframes eg-pulse {
+    from {
+      outline: 0 solid rgba(223, 66, 66, 0.55);
+    }
+    to {
+      outline: 12px solid rgba(223, 66, 66, 0);
+    }
+  }
+  .eg-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+  .eg-text {
+    min-height: 5.5rem;
+    margin-top: 0.375rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--eg-muted);
+  }
+  .eg-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    min-height: 2.25rem;
+    margin: 0.75rem 0 1.25rem;
+  }
+  .eg-btn {
+    padding: 0.5rem 0.875rem;
+    border: 1px solid var(--eg-line);
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+  .eg-btn[hidden] {
+    display: none;
+  }
+  .eg-primary {
+    border-color: #c93434;
+    background: #c93434;
+    color: #fff;
+  }
+  .eg-btn:focus-visible,
+  .eg-chest:focus-visible {
+    outline: 3px solid #2a94f2;
+    outline-offset: 2px;
+  }
+  .eg-progress {
+    padding-top: 1rem;
+    border-top: 1px solid var(--eg-line);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .eg-row {
+    display: flex;
+    justify-content: space-between;
+  }
+  .eg-bar {
+    height: 0.5rem;
+    margin: 0.5rem 0 0.75rem;
+    border-radius: 999px;
+    background: var(--eg-line);
+    overflow: hidden;
+  }
+  .eg-bar div {
+    width: 0;
+    height: 100%;
+    border-radius: inherit;
+    background: #fbbf12;
+    transition: width 0.4s ease;
+  }
+  .eg-route {
+    color: var(--eg-muted);
+  }
+  .eg-badge {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    margin-top: 0.75rem;
+    color: var(--eg-muted);
+  }
+  .eg-badge img {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    filter: grayscale(1);
+    opacity: 0.45;
+    transition: filter 0.4s, opacity 0.4s;
+  }
+  .eg-badge[data-earned] {
+    color: var(--eg-ink);
+    font-weight: 600;
+  }
+  .eg-badge[data-earned] img {
+    filter: none;
+    opacity: 1;
+  }
+  .eg-caption {
+    margin-top: 0.75rem;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    text-align: center;
+    color: var(--eg-muted);
+  }
+  @media (max-width: 560px) {
+    .eg-card {
+      grid-template-columns: 1fr;
+      padding: 1.25rem;
+    }
+    .eg-text {
+      min-height: 4rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .eg-chest {
+      animation: none;
+    }
+    .eg-bar div,
+    .eg-badge img {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  type Screen = "map" | "scan" | "wrong" | "passed";
+  const XP = 25;
+  const LEVEL_XP = 100; // same threshold as the backend
+
+  function setup(root: HTMLElement) {
+    if (root.dataset.ready) return;
+    root.dataset.ready = "1";
+    const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const chests = [...root.querySelectorAll<HTMLButtonElement>("[data-chest]")];
+    const actions = [...root.querySelectorAll<HTMLButtonElement>("[data-action]")];
+    let current = 0;
+
+    function show(screen: Screen) {
+      const done = chests.filter((c) => c.disabled).length;
+      const xp = done * XP;
+      const level = 1 + Math.floor(xp / LEVEL_XP);
+      const finished = done === chests.length;
+      const copy: Record<Screen, [string, string]> = {
+        map: finished
+          ? ["Route complete", "Every chest is solved, so the app adds the badge to the profile."]
+          : ["Find a chest", "Each chest on the campus map marks a challenge. Its clues lead to a QR code hidden at that spot."],
+        scan: [`Challenge ${current + 1}`, "You reached the place and opened the scanner. Which code do you point the camera at?"],
+        wrong: ["Wrong code", "The server compares the scanned text with the answer stored for this challenge. They differ, so you get nothing."],
+        passed: [
+          xp % LEVEL_XP === 0 ? `Level ${level}!` : `+${XP} XP`,
+          finished
+            ? "That was the last challenge of the route, which unlocks its badge."
+            : xp % LEVEL_XP === 0
+              ? "Reaching 100 XP raises your level and restarts the bar."
+              : "The code matches. The server records the challenge and adds its experience to your account.",
+        ],
+      };
+      [$("[data-title]").textContent, $("[data-text]").textContent] = copy[screen];
+
+      for (const v of root.querySelectorAll<HTMLElement>("[data-view]")) v.hidden = v.dataset.view !== screen;
+      $("[data-chests]").hidden = screen !== "map";
+      const visible = { map: finished ? ["reset"] : [], scan: ["right", "wrong"], wrong: ["right", "back"], passed: ["back"] }[screen] as string[];
+      for (const a of actions) a.hidden = !visible.includes(a.dataset.action ?? "");
+
+      $("[data-level]").textContent = `Level ${level}`;
+      $("[data-xp]").textContent = `${xp % LEVEL_XP} / ${LEVEL_XP} XP`;
+      $("[data-fill]").style.width = `${xp % LEVEL_XP}%`;
+      $("[data-route]").textContent = `${done} of ${chests.length} challenges`;
+      $("[data-badge]").toggleAttribute("data-earned", finished);
+      $("[data-badge-text]").textContent = finished ? "Junior badge earned" : "Junior badge: finish the route";
+    }
+
+    // The pressed button disappears, so keyboard focus has to move on with the flow
+    function focusNext() {
+      (actions.find((a) => !a.hidden) ?? chests.find((c) => !c.disabled))?.focus({ preventScroll: true });
+    }
+
+    chests.forEach((chest, i) => {
+      chest.addEventListener("click", () => {
+        current = i;
+        show("scan");
+        focusNext();
+      });
+    });
+    for (const a of actions) {
+      a.addEventListener("click", () => {
+        const action = a.dataset.action;
+        if (action === "right") {
+          chests[current].disabled = true;
+          show("passed");
+        } else if (action === "wrong") {
+          show("wrong");
+        } else {
+          if (action === "reset") for (const c of chests) c.disabled = false;
+          show("map");
+        }
+        focusNext();
+      });
+    }
+    show("map");
+  }
+
+  document.addEventListener("astro:page-load", () => {
+    for (const el of document.querySelectorAll<HTMLElement>("[data-eetac-demo]")) setup(el);
+  });
+</script>

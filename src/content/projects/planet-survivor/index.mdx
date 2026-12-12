@@ -1,0 +1,123 @@
+---
+title: "Planet Survivor"
+description: "A Unity dungeon shooter with its own Android app, website and Java backend."
+date: "Jan 27, 2023"
+demoURL: "https://www.youtube.com/watch?v=u87YJXZES-Q"
+repoURL: "https://github.com/MikelArinaMarcos/dsaProjectG6"
+tags: ["Java", "Unity", "MariaDB", "Teamwork"]
+---
+import PhoneScreens from "@components/PhoneScreens.astro";
+import appMenu from "./images/app-menu.webp";
+import appStart from "./images/app-start.webp";
+import hit from "./images/hit.webp";
+import menu from "./images/menu.webp";
+import shop from "./images/shop.webp";
+import wave from "./images/wave.webp";
+import website from "./images/website.webp";
+
+export const gameScreens = [
+  { image: wave, alt: "The knight aims at two skeletons, with full health and no coins", text: "Skeletons close in from every side of the room." },
+  { image: hit, alt: "A skeleton flashes red while an Internet Explorer logo flies towards it", text: "The ammunition is the Internet Explorer logo." },
+];
+
+<img src={menu.src} width={menu.width} height={menu.height} alt="Planet Survivor title screen with a golden knight facing a skeleton in a dungeon" class="not-prose w-full rounded-2xl" />
+
+## Project Overview
+
+Planet Survivor is a top-down shooter about staying alive. You walk into a dungeon room, the doors shut behind you, and waves of skeletons pour in until none are left. They drop coins, and the coins buy the health you need for the next room.
+
+The game was one piece of a larger assignment. For a university course on service and application design, our team of four also built what surrounds a game: a REST backend with its database, an Android app and a website.
+
+There is a [video of the final result](https://www.youtube.com/watch?v=u87YJXZES-Q) on YouTube.
+
+## The game
+
+<div class="not-prose my-8 grid gap-4 sm:grid-cols-2">
+  {gameScreens.map((screen) => (
+    <figure>
+      <img src={screen.image.src} width={screen.image.width} height={screen.image.height} alt={screen.alt} loading="lazy" class="aspect-[2/1] w-full rounded-lg object-cover" />
+      <figcaption class="mt-2 text-xs text-cloud-dark dark:text-cloud-light">{screen.text}</figcaption>
+    </figure>
+  ))}
+</div>
+
+You move with the keyboard and aim with the mouse. A hit makes the knight flash and grants one second of invulnerability, so a crowd cannot drain the whole health bar at once.
+
+Each room is a list of **waves**. A wave sets how many enemies appear, which types, and how often. Enemies spawn at random points, the next wave waits until the room is empty, and clearing the last one opens the doors.
+
+### How a skeleton thinks
+
+Every enemy measures its distance to the player and picks a behaviour from three ranges:
+
+```mermaid
+flowchart TD
+  W["Wander"] -->|"closer than 12.5"| C["Chase"]
+  C -->|"closer than 9.7"| S["Chase and shoot"]
+  S -->|"farther than 9.7"| C
+  C -->|"farther than 14"| W
+```
+
+The gap between 12.5 and 14 matters. A skeleton notices you at one distance and gives up at a longer one, so it does not flicker between chasing and wandering when you stand at the edge of its sight.
+
+### Spending the coins
+
+<figure class="not-prose my-8">
+  <img src={shop.src} width={shop.width} height={shop.height} alt="Shop room with a heart that upgrades health for 1000 bolivares and a green cross that heals" loading="lazy" class="w-full rounded-lg" />
+  <figcaption class="mt-2 text-xs text-cloud-dark dark:text-cloud-light">The shop on the second level. Prices are in bolívares, the currency of the game.</figcaption>
+</figure>
+
+A regular skeleton has a one in two chance of dropping a coin worth 50. The shop sells two things: healing 10 points costs 250, and raising the maximum health by 20 costs 1,000. A cheap fix now or a stronger knight later is the main decision between fights.
+
+## Around the game
+
+The Android app is the player's account: register, log in, buy items, check the global ranking, read the FAQs and the forum, and report abuse.
+
+<PhoneScreens
+  items={[
+    { image: appStart, alt: "Android start screen with login, register and FAQs", title: "Start", text: "Login, registration and FAQs. The app took the name Planet Heroes." },
+    { image: appMenu, alt: "Android main menu with play, report, ranking, shop, profile, forum and log out", title: "Main menu", text: "Shop, ranking, profile and forum, each backed by the REST API." },
+  ]}
+/>
+
+The website covers registration and login from the browser, under yet another name:
+
+<img src={website.src} width={website.width} height={website.height} alt="Website landing page titled EETAC Survivor with buttons to play and to read more" loading="lazy" class="not-prose w-full rounded-lg" />
+
+## The backend
+
+```mermaid
+flowchart TD
+  A["Android app"] -->|"Retrofit"| API["Java REST API"]
+  W["Website"] -->|"AJAX"| API
+  API --> O["Our own ORM"]
+  O --> DB[("MariaDB")]
+  G["Unity game"]
+```
+
+The most instructive part sits between the API and the database. Instead of using a library such as Hibernate, we wrote a small **object-relational mapper**. It inspects a Java class through reflection, reads its name and fields, and builds the SQL from them. Saving a user and saving a shop item run the same code:
+
+```java
+session.save(new Usuario(...)); // INSERT INTO Usuario (...) VALUES (?, ?, ...)
+session.save(new Objeto(...));  // INSERT INTO Objeto (...) VALUES (?, ?, ...)
+```
+
+Values always travel as query parameters. Purchases live in a table that links users and items, and Swagger documents the API.
+
+| Layer | Technology |
+|-------|-----------|
+| Game | Unity 2021, C# |
+| Android app | Java, Retrofit, OkHttp |
+| Website | HTML, Bootstrap, jQuery |
+| Backend API | Java, Jersey, Grizzly, Swagger |
+| Database | MariaDB |
+
+## Known limits
+
+- **The game never talks to the backend.** Unity stands alone in the diagram because it does. Coins earned in the dungeon stay there, and the app's shop uses a separate balance. Connecting both was the missing step.
+- **Three names for one project.** The game, the app and the website never agreed on one: Planet Survivor, Planet Heroes and EETAC Survivor.
+
+## Conclusions
+
+Planet Survivor put a game, an app, a website and a backend in the same project. Writing the ORM by hand showed us what such libraries do for you, and the game taught us how much of the fun comes from small numbers: a range, a price, a second of invulnerability.
+
+The gap between the game and its backend taught the other lesson. Four working parts are not one product until they are joined, so that connection deserves to come first.
