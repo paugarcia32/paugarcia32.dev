@@ -6,10 +6,23 @@ import { SOFTWARE } from "@consts";
 import PageLayout from "@layouts/PageLayout.astro";
 
 const TOOLS = [
-  { name: "Zed", what: "Editor", note: "Biome for formatting and linting" },
-  { name: "Neovim", what: "Editor", note: "For quick edits in the terminal" },
-  { name: "Alacritty · WezTerm", what: "Terminal", note: "With tmux" },
-  { name: "zsh + Starship", what: "Shell", note: "Minimal prompt" },
+  {
+    name: "Zed",
+    what: "Editor",
+    note: "On both systems, with Biome for formatting and linting",
+  },
+  {
+    name: "Rex",
+    what: "Coding agents · macOS",
+    note: "Terminal where I run my agents on the Mac",
+    href: "https://www.superlogical.com/rex",
+  },
+  {
+    name: "Herdr",
+    what: "Coding agents · Windows",
+    note: "Native app where I run my agents on the PC",
+    href: "https://herdr.dev",
+  },
   {
     name: "Wabi",
     what: "Theme",
@@ -29,7 +42,8 @@ const TOOLS = [
       <div class="animate space-y-2">
         <div class="font-semibold text-slate-dark dark:text-ivory-light">Software</div>
         <p class="text-sm">
-          The tools I open every day. Configs live in my{" "}
+          I work on both macOS and Windows, and these are the tools I open every day. Some of the
+          configs live in my{" "}
           <Link href="https://github.com/paugarcia32/dotfiles" external>dotfiles</Link>.
         </p>
       </div>
@@ -42,7 +56,7 @@ const TOOLS = [
                 {item.what}
               </div>
               <div class="mt-1 font-medium text-slate-dark dark:text-ivory-light">
-                {item.href ? <Link href={item.href}>{item.name}</Link> : item.name}
+                {item.href ? <Link href={item.href} external={item.href.startsWith("http")}>{item.name}</Link> : item.name}
               </div>
               <p class="mt-1 text-sm">{item.note}</p>
             </li>

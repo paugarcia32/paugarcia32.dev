@@ -44,7 +44,8 @@ export const HOMELAB: Types.Metadata = {
 
 export const SOFTWARE: Types.Metadata = {
   TITLE: "Software",
-  DESCRIPTION: "The editors, terminal and tools I use every day.",
+  DESCRIPTION:
+    "The editor, terminals and tools I use every day on macOS and Windows.",
 };
 
 export const SKILLS: Types.Metadata = {
