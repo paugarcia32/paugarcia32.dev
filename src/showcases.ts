@@ -4,7 +4,7 @@ import type { Showcase } from "@types";
 // collections when the pages are built. Order determines display order.
 export const HOMEPAGE = {
   blog: ["vector-databases", "rest-api-design"],
-  projects: ["pulse-notch", "iot-open-platform-connectivity-solutions"],
+  projects: ["iot-open-platform-connectivity-solutions"],
   work: [{ slug: "brickken", limit: 2 }],
 } satisfies Showcase;
 
