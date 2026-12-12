@@ -6,7 +6,7 @@ repoURL: "https://github.com/paugarcia32/EETAC-GO"
 tags: ["Express.js", "Flutter", "MongoDB", "Teamwork"]
 ---
 import ChallengeDemo from "@components/eetac-go/ChallengeDemo.astro";
-import Screens from "@components/eetac-go/Screens.astro";
+import PhoneScreens from "@components/PhoneScreens.astro";
 import badgeAmateur from "./images/badge-amateur.webp";
 import badgeBecari from "./images/badge-becari.webp";
 import badgeCMaster from "./images/badge-c-master.webp";
@@ -81,7 +81,7 @@ Challenges are grouped into **routes**, and finishing every challenge of a route
 
 The other tabs turn a solo hunt into something shared. In **Discover**, users search for other players and follow them. The other two look like this:
 
-<Screens
+<PhoneScreens
   items={[
     { image: chatRooms, alt: "List of chat rooms, one for each challenge", title: "Chat", text: "One room per challenge, shared by everyone playing, to trade hints." },
     { image: profile, alt: "User profile with level bar, followers and account options", title: "Profile", text: "Level progress, followers, badges and the history of solved challenges." },
@@ -90,7 +90,7 @@ The other tabs turn a solo hunt into something shared. In **Discover**, users se
 
 The app follows a dark or a light theme, and it speaks Catalan, Spanish, English and Chinese. Users sign in with an email and password or with their Google account.
 
-<Screens
+<PhoneScreens
   items={[
     { image: loginDark, alt: "Login screen in dark mode", title: "Dark mode", text: "White and red on near-black, the look of the brand." },
     { image: loginLight, alt: "Login screen in light mode", title: "Light mode", text: "The same layout, easier to read outdoors in full sun." },
