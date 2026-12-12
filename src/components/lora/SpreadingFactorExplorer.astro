@@ -1,0 +1,321 @@
+---
+import "./lora.css";
+
+const SFS = [7, 8, 9, 10, 11, 12];
+const SENS = [-125, -127, -130, -132, -135, -137];
+const SNR = [-7.5, -10, -12.5, -15, -17.5, -20];
+const PRESETS = [
+  { id: "0x01", rssi: -98, snr: 9 },
+  { id: "0x02", rssi: -128, snr: -11 },
+  { id: "0x03", rssi: -131.5, snr: -14 },
+  { id: "0x04", rssi: -136, snr: -19 },
+];
+---
+
+<figure class="lora lora-figure not-prose" data-sf-explorer>
+  <div class="lora-card">
+    <div class="sf-top">
+      <div class="sf-inputs">
+        <label class="sf-field">
+          <span class="sf-field-head"><span class="lora-label">RSSI</span><b data-rssi-out>-128 dBm</b></span>
+          <input class="lora-range" type="range" min="-140" max="-90" step="0.5" value="-128" data-rssi />
+        </label>
+        <label class="sf-field">
+          <span class="sf-field-head"><span class="lora-label">SNR</span><b data-snr-out>-11 dB</b></span>
+          <input class="lora-range" type="range" min="-22" max="12" step="0.5" value="-11" data-snr />
+        </label>
+        <div class="sf-presets">
+          <span class="lora-label">Nodes from the timeline</span>
+          <div class="sf-preset-row">
+            {PRESETS.map((p) => (
+              <button class="lora-btn" type="button" data-preset={`${p.rssi},${p.snr}`}>{p.id}</button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div class="sf-result">
+        <span class="lora-label">Optimal SF</span>
+        <span class="sf-big" data-sf-out>SF9</span>
+        <span class="sf-result-sub" data-sf-sub></span>
+      </div>
+    </div>
+
+    <div class="sf-section">
+      <span class="lora-label">Decision: first SF whose two thresholds are both met</span>
+      <div class="sf-table" role="table" aria-label="Thresholds per spreading factor">
+        <div class="sf-row sf-row-head" role="row">
+          <span role="columnheader"></span>
+          {SFS.map((sf) => <span role="columnheader">SF{sf}</span>)}
+        </div>
+        <div class="sf-row" role="row">
+          <span class="sf-rowlabel" role="rowheader">RSSI ≥</span>
+          {SENS.map((v, i) => (
+            <span role="cell" class="sf-cell" data-rssi-cell={i}>{v}</span>
+          ))}
+        </div>
+        <div class="sf-row" role="row">
+          <span class="sf-rowlabel" role="rowheader">SNR ≥</span>
+          {SNR.map((v, i) => (
+            <span role="cell" class="sf-cell" data-snr-cell={i}>{v}</span>
+          ))}
+        </div>
+      </div>
+    </div>
+
+    <div class="sf-section">
+      <span class="lora-label">Chirps in a 32.8 ms window (one SF12 symbol)</span>
+      <svg class="sf-chirp" viewBox="0 0 600 70" preserveAspectRatio="none" aria-hidden="true">
+        <path data-chirp fill="none" stroke="var(--lora-beacon)" stroke-width="1.5"></path>
+      </svg>
+      <p class="sf-note" data-chirp-note></p>
+    </div>
+
+    <div class="sf-section">
+      <span class="lora-label">Time on air of a Data frame (1-byte reading) · BW 125 kHz · CR 4/5</span>
+      <div class="sf-bars" data-bars></div>
+    </div>
+  </div>
+  <figcaption class="lora-caption">
+    <strong>Figure 3.</strong> The gateway runs this decision for every Request it decodes, using
+    that packet's RSSI and SNR. Each SF step doubles the symbol time, and with it the time on air
+    and the energy the node spends transmitting.
+  </figcaption>
+</figure>
+
+<style>
+  .sf-top {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 1.25rem;
+    padding: 1rem;
+    border-bottom: 1px solid var(--lora-line);
+  }
+  .sf-inputs {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .sf-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  .sf-field-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8125rem;
+    color: var(--lora-ink);
+  }
+  .sf-presets {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+  }
+  .sf-preset-row {
+    display: flex;
+    gap: 0.375rem;
+    flex-wrap: wrap;
+  }
+  .sf-result {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 9rem;
+    padding: 0.75rem 1rem;
+    border-radius: 0.625rem;
+    background: var(--lora-surface);
+    text-align: center;
+  }
+  .sf-big {
+    font-size: 2.5rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--lora-data);
+  }
+  .sf-result-sub {
+    font-size: 0.6875rem;
+    color: var(--lora-muted);
+    max-width: 9rem;
+  }
+  .sf-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.875rem 1rem;
+    border-bottom: 1px solid var(--lora-line);
+  }
+  .sf-section:last-child {
+    border-bottom: 0;
+  }
+  .sf-table {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+  }
+  .sf-row {
+    display: grid;
+    grid-template-columns: 3.75rem repeat(6, 1fr);
+    gap: 0.25rem;
+  }
+  .sf-row-head span {
+    text-align: center;
+    font-weight: 600;
+    color: var(--lora-ink);
+  }
+  .sf-row-head span.sf-chosen {
+    color: var(--lora-data);
+  }
+  .sf-rowlabel {
+    color: var(--lora-muted);
+    align-self: center;
+  }
+  .sf-cell {
+    padding: 0.3rem 0;
+    text-align: center;
+    border-radius: 0.375rem;
+    transition: background-color 0.2s, color 0.2s;
+  }
+  .sf-cell.ok {
+    background: color-mix(in srgb, var(--lora-data) 16%, transparent);
+    color: var(--lora-ink);
+  }
+  .sf-cell.fail {
+    background: color-mix(in srgb, var(--lora-collision) 10%, transparent);
+    color: var(--lora-muted);
+    text-decoration: line-through;
+  }
+  .sf-cell.chosen {
+    box-shadow: inset 0 0 0 1.5px var(--lora-data);
+    font-weight: 600;
+  }
+  .sf-chirp {
+    width: 100%;
+    height: 70px;
+    border-radius: 0.375rem;
+    background: var(--lora-surface);
+  }
+  .sf-note {
+    margin: 0;
+    font-size: 0.75rem;
+    color: var(--lora-muted);
+  }
+  .sf-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+</style>
+
+<style is:global>
+  [data-sf-explorer] .sf-bar {
+    display: grid;
+    grid-template-columns: 2.75rem 1fr 3.5rem;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    color: var(--lora-muted);
+  }
+  [data-sf-explorer] .sf-bar-track {
+    height: 0.75rem;
+    border-radius: 0.25rem;
+    background: var(--lora-surface);
+    overflow: hidden;
+  }
+  [data-sf-explorer] .sf-bar-fill {
+    height: 100%;
+    border-radius: 0.25rem;
+    background: var(--lora-faint);
+    opacity: 0.5;
+    transition: background-color 0.2s, opacity 0.2s;
+  }
+  [data-sf-explorer] .sf-bar.chosen {
+    color: var(--lora-ink);
+    font-weight: 600;
+  }
+  [data-sf-explorer] .sf-bar.chosen .sf-bar-fill {
+    background: var(--lora-data);
+    opacity: 1;
+  }
+  [data-sf-explorer] .sf-bar-val {
+    text-align: right;
+  }
+</style>
+
+<script>
+  import { TOA_DATA, calculateOptimalSF } from "@lib/loraProtocol";
+
+  const SENS = [-125, -127, -130, -132, -135, -137];
+  const SNR = [-7.5, -10, -12.5, -15, -17.5, -20];
+  const BW = 125_000;
+
+  function setup(root: HTMLElement) {
+    if (root.dataset.ready) return;
+    root.dataset.ready = "1";
+    const $ = <T extends Element>(s: string) => root.querySelector<T>(s)!;
+    const rssi = $<HTMLInputElement>("[data-rssi]");
+    const snr = $<HTMLInputElement>("[data-snr]");
+    const bars = $<HTMLElement>("[data-bars]");
+    const chirp = $<SVGPathElement>("[data-chirp]");
+    const heads = [...root.querySelectorAll<HTMLElement>(".sf-row-head span")].slice(1);
+
+    const maxToa = TOA_DATA[12];
+    bars.innerHTML = [7, 8, 9, 10, 11, 12]
+      .map(
+        (sf) =>
+          `<div class="sf-bar" data-bar="${sf}"><span>SF${sf}</span><div class="sf-bar-track"><div class="sf-bar-fill" style="width:${(TOA_DATA[sf] / maxToa) * 100}%"></div></div><span class="sf-bar-val">${Math.round(TOA_DATA[sf] * 1000)} ms</span></div>`,
+      )
+      .join("");
+
+    function update() {
+      const r = Number(rssi.value);
+      const s = Number(snr.value);
+      const sf = calculateOptimalSF(r, s);
+      const i = sf - 7;
+      $("[data-rssi-out]").textContent = `${r} dBm`;
+      $("[data-snr-out]").textContent = `${s} dB`;
+      $("[data-sf-out]").textContent = `SF${sf}`;
+      const linkOk = r >= SENS[5] && s >= SNR[5];
+      $("[data-sf-sub]").textContent = linkOk
+        ? `${Math.round(TOA_DATA[sf] * 1000)} ms on air, ${(TOA_DATA[12] / TOA_DATA[sf]).toFixed(sf === 12 ? 0 : 1)}× faster than SF12`
+        : "Below every threshold: falls back to SF12, and the link may fail";
+      for (const [k, v] of SENS.entries()) {
+        const cell = $<HTMLElement>(`[data-rssi-cell="${k}"]`);
+        cell.className = `sf-cell ${r >= v ? "ok" : "fail"}${k === i && linkOk ? " chosen" : ""}`;
+      }
+      for (const [k, v] of SNR.entries()) {
+        const cell = $<HTMLElement>(`[data-snr-cell="${k}"]`);
+        cell.className = `sf-cell ${s >= v ? "ok" : "fail"}${k === i && linkOk ? " chosen" : ""}`;
+      }
+      heads.forEach((h, k) => h.classList.toggle("sf-chosen", k === i));
+      for (const b of bars.querySelectorAll<HTMLElement>("[data-bar]")) b.classList.toggle("chosen", Number(b.dataset.bar) === sf);
+
+      // Up-chirps: frequency ramps linearly over one symbol (2^SF / BW seconds)
+      const window = 2 ** 12 / BW;
+      const tsym = 2 ** sf / BW;
+      const n = Math.round(window / tsym);
+      const w = 600 / n;
+      let d = "";
+      for (let k = 0; k < n; k++) d += `M${k * w},62 L${(k + 1) * w},8 `;
+      chirp.setAttribute("d", d);
+      $("[data-chirp-note]").textContent = `At SF${sf} one symbol lasts ${(tsym * 1000).toFixed(2)} ms (2^${sf} / 125 kHz), so ${n} chirp${n === 1 ? "" : "s"} fit in the window. Longer symbols are easier to pick out of noise, which is why high SFs reach further.`;
+    }
+
+    rssi.addEventListener("input", update);
+    snr.addEventListener("input", update);
+    for (const b of root.querySelectorAll<HTMLButtonElement>("[data-preset]")) {
+      b.addEventListener("click", () => {
+        const [r, s] = (b.dataset.preset ?? "").split(",");
+        rssi.value = r;
+        snr.value = s;
+        update();
+      });
+    }
+    update();
+  }
+
+  document.addEventListener("astro:page-load", () => {
+    for (const el of document.querySelectorAll<HTMLElement>("[data-sf-explorer]")) setup(el);
+  });
+</script>

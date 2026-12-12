@@ -1,0 +1,109 @@
+---
+import "./lora.css";
+
+const rows = [
+  {
+    name: "Listen Before Talk (this design)",
+    note: "measured 51.4 s on hardware",
+    s: 51.8,
+    color: "var(--lora-data)",
+  },
+  {
+    name: "1% duty cycle · Beacon only",
+    note: "827 ms × 100",
+    s: 82.7,
+    color: "var(--lora-request)",
+  },
+  {
+    name: "1% duty cycle · 4-node Schedule",
+    note: "991 ms × 100",
+    s: 99.1,
+    color: "var(--lora-collision)",
+  },
+];
+const max = 100;
+---
+
+<figure class="lora lora-figure not-prose">
+  <div class="lora-card dc-card">
+    <div class="dc-head">
+      <span class="lora-label">Minimum time between Beacons</span>
+      <span class="lora-label">Readings / node / hour</span>
+    </div>
+    {rows.map((r) => (
+      <div class="dc-row">
+        <div class="dc-main">
+          <div class="dc-name">
+            <span>{r.name}</span>
+            <span class="dc-note">{r.note}</span>
+          </div>
+          <div class="dc-track">
+            <div class="dc-fill" style={`width:${(r.s / max) * 100}%;background:${r.color}`}>
+              <span>{r.s.toFixed(1)} s</span>
+            </div>
+          </div>
+        </div>
+        <div class="dc-rate">{Math.floor(3600 / r.s)}</div>
+      </div>
+    ))}
+  </div>
+  <figcaption class="lora-caption">
+    <strong>Figure 6.</strong> ETSI EN 300 220 lets the 868.0–868.6 MHz band be used under a 1% duty
+    cycle <em>or</em> with polite spectrum access. Because the gateway's SF12 frames are long,
+    duty-cycle compliance would almost double the cycle. Sensing the channel before every
+    transmission removes that limit.
+  </figcaption>
+</figure>
+
+<style>
+  .dc-card {
+    padding: 0.5rem 1rem 0.75rem;
+  }
+  .dc-head {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.5rem 0;
+  }
+  .dc-row {
+    display: grid;
+    grid-template-columns: 1fr 3.5rem;
+    align-items: end;
+    gap: 1rem;
+    padding: 0.5rem 0;
+    border-top: 1px solid var(--lora-line);
+  }
+  .dc-name {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+    color: var(--lora-ink);
+    margin-bottom: 0.375rem;
+  }
+  .dc-note {
+    font-size: 0.6875rem;
+    color: var(--lora-muted);
+  }
+  .dc-track {
+    height: 1.25rem;
+    border-radius: 0.375rem;
+    background: var(--lora-surface);
+  }
+  .dc-fill {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    height: 100%;
+    padding-right: 0.5rem;
+    border-radius: 0.375rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: #fff;
+  }
+  .dc-rate {
+    font-size: 1.25rem;
+    font-weight: 700;
+    text-align: right;
+    color: var(--lora-ink);
+  }
+</style>
