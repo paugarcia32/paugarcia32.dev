@@ -97,11 +97,11 @@ const instanceId = `github-card-${Math.random().toString(36).slice(2, 8)}`;
         <div class="flex gap-4 text-xs">
           <span>
             <span class="font-semibold text-slate-dark dark:text-ivory-light">${profile.followers.toLocaleString()}</span>
-            <span class="text-cloud-dark dark:text-cloud-light ml-1">Following</span>
+            <span class="text-cloud-dark dark:text-cloud-light ml-1">Followers</span>
           </span>
           <span>
             <span class="font-semibold text-slate-dark dark:text-ivory-light">${profile.following.toLocaleString()}</span>
-            <span class="text-cloud-dark dark:text-cloud-light ml-1">Followers</span>
+            <span class="text-cloud-dark dark:text-cloud-light ml-1">Following</span>
           </span>
         </div>
       </div>
@@ -156,7 +156,9 @@ const instanceId = `github-card-${Math.random().toString(36).slice(2, 8)}`;
     triggers.forEach((trigger) => {
       const instanceId = trigger.dataset.instance;
       const username = trigger.dataset.username;
-      if (!instanceId || !username) return;
+      // Init runs from both this script and Head.astro; bind each trigger once.
+      if (!instanceId || !username || trigger.dataset.bound) return;
+      trigger.dataset.bound = "true";
 
       const template = document.getElementById(`${instanceId}-template`) as HTMLTemplateElement | null;
       if (!template) return;
@@ -171,14 +173,13 @@ const instanceId = `github-card-${Math.random().toString(36).slice(2, 8)}`;
       if (!cardEl) return;
 
       let hideTimeout: ReturnType<typeof setTimeout>;
-      let fetched = false;
+
+      // Prefetch in the background once the page is idle, so hover shows the card (and avatar) instantly.
+      const idle = window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 200));
+      idle(() => fetchProfile(username, cardEl));
 
       function show() {
         clearTimeout(hideTimeout);
-        if (!fetched) {
-          fetched = true;
-          fetchProfile(username!, cardEl!);
-        }
 
         // Position first (while still invisible at -9999px) so transition starts from correct place
         positionCard(trigger, cardEl!);

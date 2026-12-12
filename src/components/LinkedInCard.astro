@@ -27,6 +27,7 @@ const instanceId = `linkedin-card-${Math.random().toString(36).slice(2, 8)}`;
         alt=""
         width={288}
         height={64}
+        loading="eager"
         class="w-full h-full object-cover object-right"
       />
     </div>
@@ -38,6 +39,7 @@ const instanceId = `linkedin-card-${Math.random().toString(36).slice(2, 8)}`;
           alt="Pau Garcia's LinkedIn profile picture"
           width={48}
           height={48}
+          loading="eager"
           class="rounded-full size-12 ring-2 ring-ivory-light dark:ring-slate-medium"
         />
       </div>
@@ -77,7 +79,9 @@ const instanceId = `linkedin-card-${Math.random().toString(36).slice(2, 8)}`;
 
     triggers.forEach((trigger) => {
       const instanceId = trigger.dataset.instance;
-      if (!instanceId) return;
+      // Init runs from both this script and Head.astro; bind each trigger once.
+      if (!instanceId || trigger.dataset.bound) return;
+      trigger.dataset.bound = "true";
 
       const template = document.getElementById(`${instanceId}-template`) as HTMLTemplateElement | null;
       if (!template) return;

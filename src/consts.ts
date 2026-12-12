@@ -27,6 +27,32 @@ export const PROJECTS: Types.Metadata = {
     "A collection of my projects, with links to repositories and demos.",
 };
 
+export const SETUP: Types.Metadata = {
+  TITLE: "Setup",
+  DESCRIPTION: "The hardware, software and agent skills I use every day.",
+};
+
+export const CORNE: Types.Metadata = {
+  TITLE: "Corne",
+  DESCRIPTION: "My Corne split keyboard and its ZMK keymap, layer by layer.",
+};
+
+export const HOMELAB: Types.Metadata = {
+  TITLE: "Homelab",
+  DESCRIPTION: "The Raspberry Pi 5 that runs my self-hosted services.",
+};
+
+export const SOFTWARE: Types.Metadata = {
+  TITLE: "Software",
+  DESCRIPTION:
+    "The editor, terminals and tools I use every day on macOS and Windows.",
+};
+
+export const SKILLS: Types.Metadata = {
+  TITLE: "Skills",
+  DESCRIPTION: "Personal agent skills in the SKILL.md format, free to use.",
+};
+
 export const LINKEDIN: Types.LinkedInProfile = {
   name: "Pau Garcia",
   handle: "paugarcia32",

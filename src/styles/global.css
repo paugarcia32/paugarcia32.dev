@@ -65,11 +65,18 @@ header {
   @apply fixed top-0 left-0 right-0 z-50 py-5;
   @apply bg-ivory-light/80 dark:bg-slate-dark/60;
   @apply backdrop-blur-sm saturate-200;
+  @apply border-b border-transparent;
+  @apply transition-[padding,background-color,border-color] duration-300 ease-in-out;
   transform: translate3d(0, 0, 0);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   perspective: 1000px;
   -webkit-perspective: 1000px;
+}
+
+html.scrolled header {
+  @apply py-3 bg-ivory-light/90 dark:bg-slate-dark/80;
+  @apply border-black/10 dark:border-white/10;
 }
 
 main {

@@ -1,0 +1,68 @@
+---
+import BackToPrev from "@components/BackToPrev.astro";
+import Container from "@components/Container.astro";
+import Link from "@components/Link.astro";
+import { SOFTWARE } from "@consts";
+import PageLayout from "@layouts/PageLayout.astro";
+
+const TOOLS = [
+  {
+    name: "Zed",
+    what: "Editor",
+    note: "On both systems, with Biome for formatting and linting",
+  },
+  {
+    name: "Rex",
+    what: "Coding agents · macOS",
+    note: "Terminal where I run my agents on the Mac",
+    href: "https://www.superlogical.com/rex",
+  },
+  {
+    name: "Herdr",
+    what: "Coding agents · Windows",
+    note: "Native app where I run my agents on the PC",
+    href: "https://herdr.dev",
+  },
+  {
+    name: "Wabi",
+    what: "Theme",
+    note: "My own colour theme",
+    href: "/projects/wabi",
+  },
+  { name: "Obsidian", what: "Notes", note: "Everything I write starts here" },
+];
+---
+
+<PageLayout title={SOFTWARE.TITLE} description={SOFTWARE.DESCRIPTION}>
+  <Container>
+    <div class="animate">
+      <BackToPrev href="/setup">Back to setup</BackToPrev>
+    </div>
+    <div class="mt-10 space-y-10">
+      <div class="animate space-y-2">
+        <div class="font-semibold text-slate-dark dark:text-ivory-light">Software</div>
+        <p class="text-sm">
+          I work on both macOS and Windows, and these are the tools I open every day. Some of the
+          configs live in my{" "}
+          <Link href="https://github.com/paugarcia32/dotfiles" external>dotfiles</Link>.
+        </p>
+      </div>
+
+      <ul class="animate grid gap-3 sm:grid-cols-2">
+        {
+          TOOLS.map((item) => (
+            <li class="rounded-lg border border-black/10 p-4 dark:border-white/10">
+              <div class="text-xs uppercase tracking-wide text-cloud-dark dark:text-cloud-light">
+                {item.what}
+              </div>
+              <div class="mt-1 font-medium text-slate-dark dark:text-ivory-light">
+                {item.href ? <Link href={item.href} external={item.href.startsWith("http")}>{item.name}</Link> : item.name}
+              </div>
+              <p class="mt-1 text-sm">{item.note}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </Container>
+</PageLayout>

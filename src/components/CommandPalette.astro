@@ -189,6 +189,18 @@ const serializedIconPaths = JSON.stringify(iconPaths);
               </div>
             </div>
             <div class="flex items-center justify-between">
+              <span class="text-sm">Go to Setup</span>
+              <div class="flex gap-1">
+                <kbd
+                  class="rounded border border-cloud-medium/30 px-1.5 py-0.5 text-xs dark:border-cloud-medium/40"
+                  >g</kbd
+                > then <kbd
+                  class="rounded border border-cloud-medium/30 px-1.5 py-0.5 text-xs dark:border-cloud-medium/40"
+                  >s</kbd
+                >
+              </div>
+            </div>
+            <div class="flex items-center justify-between">
               <span class="text-sm">Go to Home</span>
               <div class="flex gap-1">
                 <kbd
@@ -761,6 +773,7 @@ const serializedIconPaths = JSON.stringify(iconPaths);
         p: "/projects",
         w: "/work",
         b: "/blog",
+        s: "/setup",
         h: "/",
       };
 
@@ -792,6 +805,9 @@ const serializedIconPaths = JSON.stringify(iconPaths);
       openPalette();
       return;
     }
+
+    // Pages that use the keyboard themselves (e.g. /setup/corne) opt out of single-key shortcuts.
+    if (document.querySelector("[data-disable-shortcuts]")) return;
 
     // ? to open shortcuts help (only if not in input)
     if (e.key === "?" && !isInInput) {
