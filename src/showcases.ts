@@ -9,6 +9,6 @@ export const HOMEPAGE = {
 } satisfies Showcase;
 
 export const CV = {
-  projects: ["real-time-sensoring-iot"],
+  projects: [],
   work: [{ slug: "maat" }],
 } satisfies Showcase;
