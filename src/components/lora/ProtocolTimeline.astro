@@ -1,0 +1,757 @@
+---
+import "./lora.css";
+---
+
+<figure class="lora lora-figure not-prose" data-lora-timeline>
+  <div class="lora-card">
+    <div class="tl-head">
+      <div class="tl-title">
+        <span class="lora-label">Protocol cycle</span>
+        <span class="tl-phase" data-phase>Discovery</span>
+      </div>
+      <div class="tl-clock">
+        <span data-clock>0.0</span><span class="tl-clock-total"> / <span data-total>51.8</span> s</span>
+      </div>
+    </div>
+
+    <svg class="tl-radio" viewBox="0 0 640 196" role="img" aria-label="Radio view: gateway and nodes, with packets in flight at the current time">
+      <defs>
+        <pattern id="tl-radio-dots" width="14" height="14" patternUnits="userSpaceOnUse">
+          <circle cx="1" cy="1" r="0.7" fill="var(--lora-line-strong)"></circle>
+        </pattern>
+      </defs>
+      <rect width="640" height="196" fill="url(#tl-radio-dots)" opacity="0.7"></rect>
+      <g data-radio-static></g>
+      <g data-radio-dynamic></g>
+    </svg>
+
+    <p class="tl-narration" data-narration aria-live="polite"></p>
+
+    <div class="tl-scroll">
+      <svg class="tl-lanes" data-lanes role="img" aria-label="Swimlane timeline of the gateway and each node over one cycle"></svg>
+    </div>
+
+    <p class="tl-energy" data-energy></p>
+
+    <div class="tl-scrub">
+      <input class="lora-range" type="range" min="0" max="1000" value="0" step="1" aria-label="Scrub through the cycle" data-scrub />
+    </div>
+
+    <div class="tl-controls">
+      <button class="lora-btn tl-play" type="button" data-play aria-label="Play">
+        <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path data-play-icon d="M4 2.5v11l9-5.5z" fill="currentColor"></path></svg>
+        <span data-play-label>Play</span>
+      </button>
+
+      <div class="tl-group">
+        <span class="lora-label">Nodes</span>
+        <div class="lora-seg" role="group" aria-label="Number of nodes">
+          {[1, 2, 3, 4].map((n) => (
+            <button class="lora-btn" type="button" data-nodes={n} aria-pressed={n === 4 ? "true" : "false"}>{n}</button>
+          ))}
+        </div>
+      </div>
+
+      <div class="tl-group">
+        <span class="lora-label">Speed</span>
+        <div class="lora-seg" role="group" aria-label="Playback speed">
+          {[1, 4, 10].map((s) => (
+            <button class="lora-btn" type="button" data-speed={s} aria-pressed={s === 4 ? "true" : "false"}>{s}×</button>
+          ))}
+        </div>
+      </div>
+
+      <div class="tl-group">
+        <button class="lora-btn" type="button" data-collision aria-pressed="false">Force collision</button>
+        <button class="lora-btn" type="button" data-reroll>New backoffs</button>
+      </div>
+    </div>
+
+    <div class="tl-legend">
+      <span><i class="lora-swatch" style="background: var(--lora-beacon)"></i>Beacon</span>
+      <span><i class="lora-swatch" style="background: var(--lora-request)"></i>Request</span>
+      <span><i class="lora-swatch" style="background: var(--lora-schedule)"></i>Schedule</span>
+      <span><i class="lora-swatch" style="background: var(--lora-data)"></i>Data</span>
+      <span><i class="lora-swatch tl-sw-rx"></i>Listening (RX)</span>
+      <span><i class="lora-swatch tl-sw-wait"></i>Backoff</span>
+      <span><i class="lora-swatch tl-sw-sleep"></i>Deep sleep</span>
+      <span><i class="lora-swatch" style="background: var(--lora-ink)"></i>CAD</span>
+    </div>
+  </div>
+  <figcaption class="lora-caption">
+    <strong>Figure 2.</strong> One full cycle, simulated from the firmware's timings. Choose 1–4
+    nodes, scrub the timeline or click any point of it, and force a collision to see how a node
+    that misses the Schedule recovers. Times of flight are drawn with a minimum width so the shortest
+    Data frames (36 ms at SF7) stay visible.
+  </figcaption>
+</figure>
+
+<style>
+  .tl-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--lora-line);
+  }
+  .tl-title {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+  }
+  .tl-phase {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--lora-ink);
+    padding: 0.125rem 0.5rem;
+    border-radius: 999px;
+    background: var(--lora-surface);
+  }
+  .tl-clock {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--lora-ink);
+  }
+  .tl-clock-total {
+    font-weight: 400;
+    color: var(--lora-muted);
+  }
+  .tl-radio {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-bottom: 1px solid var(--lora-line);
+  }
+  .tl-narration {
+    margin: 0;
+    min-height: 5.25rem;
+    padding: 0.75rem 1rem;
+    font-size: 0.8125rem;
+    line-height: 1.55;
+    color: var(--lora-ink);
+    border-bottom: 1px solid var(--lora-line);
+  }
+  .tl-scroll {
+    overflow-x: auto;
+    padding: 0.75rem 0.5rem 0 0.5rem;
+  }
+  .tl-lanes {
+    display: block;
+    width: 100%;
+    min-width: 580px;
+    height: auto;
+    cursor: crosshair;
+    user-select: none;
+  }
+  .tl-energy {
+    margin: 0.25rem 1rem 0;
+    font-size: 0.75rem;
+    color: var(--lora-muted);
+  }
+  .tl-energy b {
+    color: var(--lora-ink);
+    font-weight: 600;
+  }
+  .tl-scrub {
+    padding: 0.25rem 1rem 0;
+  }
+  .tl-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    padding: 0.75rem 1rem;
+    border-top: 1px solid var(--lora-line);
+    margin-top: 0.5rem;
+  }
+  .tl-group {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .tl-play {
+    min-width: 4.75rem;
+  }
+  .tl-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem 1rem;
+    padding: 0.625rem 1rem 0.875rem;
+    font-size: 0.6875rem;
+    color: var(--lora-muted);
+    border-top: 1px solid var(--lora-line);
+  }
+  .tl-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+  .tl-sw-rx {
+    background: var(--lora-rx);
+    box-shadow: inset 0 0 0 1px var(--lora-schedule);
+  }
+  .tl-sw-wait {
+    box-shadow: inset 0 0 0 1px var(--lora-faint);
+    background: transparent;
+    outline: 1px dashed var(--lora-faint);
+    outline-offset: -1px;
+  }
+  .tl-sw-sleep {
+    background: repeating-linear-gradient(135deg, var(--lora-faint) 0 1px, transparent 1px 3px);
+    opacity: 0.7;
+  }
+</style>
+
+<script>
+  import { type Lane, type NodeInput, type Segment, type Simulation, simulate } from "@lib/loraProtocol";
+
+  const PROFILES = [
+    { id: "0x01", rssi: -98, snr: 9 },
+    { id: "0x02", rssi: -128, snr: -11 },
+    { id: "0x03", rssi: -131.5, snr: -14 },
+    { id: "0x04", rssi: -136, snr: -19 },
+  ];
+  // Hand-picked so 3–4 nodes show a busy channel + retry; 2 nodes replay the thesis' measured run
+  const PRESET_BACKOFFS: Record<number, number[]> = {
+    1: [2.8],
+    2: [4.322, 1.677],
+    3: [1.6, 4.3, 4.6],
+    4: [1.6, 4.3, 4.6, 6.2],
+  };
+
+  const W = 640;
+  const LEFT = 92;
+  const RIGHT = 10;
+  const BAND = 22;
+  const TOP = 34;
+  const LANE_H = 26;
+  const LANE_GAP = 16;
+
+  const COLOR: Record<string, string> = {
+    beacon: "var(--lora-beacon)",
+    request: "var(--lora-request)",
+    schedule: "var(--lora-schedule)",
+    data: "var(--lora-data)",
+  };
+
+  const GW_POS = { x: 320, y: 92 };
+  const NODE_POS = [
+    { x: 116, y: 50 },
+    { x: 524, y: 50 },
+    { x: 116, y: 142 },
+    { x: 524, y: 142 },
+  ];
+
+  const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+  function setup(root: HTMLElement) {
+    if (root.dataset.ready) return () => {};
+    root.dataset.ready = "1";
+
+    const $ = <T extends Element>(sel: string) => root.querySelector<T>(sel)!;
+    const lanesSvg = $<SVGSVGElement>("[data-lanes]");
+    const radioStatic = $<SVGGElement>("[data-radio-static]");
+    const radioDyn = $<SVGGElement>("[data-radio-dynamic]");
+    const narration = $<HTMLElement>("[data-narration]");
+    const energy = $<HTMLElement>("[data-energy]");
+    const clock = $<HTMLElement>("[data-clock]");
+    const total = $<HTMLElement>("[data-total]");
+    const phaseEl = $<HTMLElement>("[data-phase]");
+    const scrub = $<HTMLInputElement>("[data-scrub]");
+    const playBtn = $<HTMLButtonElement>("[data-play]");
+    const playIcon = $<SVGPathElement>("[data-play-icon]");
+    const playLabel = $<HTMLElement>("[data-play-label]");
+    const collisionBtn = $<HTMLButtonElement>("[data-collision]");
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let nodes = 4;
+    let speed = 4;
+    let collision = false;
+    let backoffs = [...PRESET_BACKOFFS[4]];
+    let sim: Simulation;
+    let t = 0;
+    let playing = false;
+    let userPaused = reduced;
+    let raf = 0;
+    let last = 0;
+    let holdUntil = 0;
+    let lastEvent = -1;
+    let playhead: SVGLineElement;
+    let veil: SVGRectElement;
+
+    const x = (time: number) => LEFT + (time / sim.end) * (W - LEFT - RIGHT);
+    const laneY = (i: number) => TOP + i * (LANE_H + LANE_GAP);
+
+    function inputs(): NodeInput[] {
+      const b = [...backoffs];
+      if (collision && nodes >= 2) {
+        // Two nodes draw the same backoff: both see a free channel and transmit together
+        const [i, j] = nodes === 2 ? [0, 1] : [1, 2];
+        b[j] = b[i];
+      }
+      return PROFILES.slice(0, nodes).map((p, i) => ({ ...p, backoff: b[i] }));
+    }
+
+    function segRect(s: Segment, y: number, h: number) {
+      const x0 = x(s.t0);
+      const w = Math.max(x(s.t1) - x0, 0);
+      const mid = y + h / 2 + 3;
+      const text = (str: string, minW: number, cls = "tl-seg-text") =>
+        w > minW ? `<text x="${x0 + w / 2}" y="${mid}" text-anchor="middle" class="${cls}">${esc(str)}</text>` : "";
+      switch (s.kind) {
+        case "rx":
+          return `<rect x="${x0}" y="${y + 3}" width="${w}" height="${h - 6}" rx="3" fill="var(--lora-rx)" stroke="var(--lora-schedule)" stroke-opacity="0.35"/>${text(s.label ?? "", 70)}`;
+        case "sleep":
+          return `<rect x="${x0}" y="${y + 3}" width="${w}" height="${h - 6}" rx="3" fill="url(#tl-hatch)"/><rect x="${x0}" y="${y + 3}" width="${w}" height="${h - 6}" rx="3" fill="var(--lora-sleep)"/>${text(s.label ?? "", 74)}`;
+        case "wait":
+          return `<rect x="${x0}" y="${y + 6}" width="${w}" height="${h - 12}" rx="3" fill="none" stroke="var(--lora-faint)" stroke-dasharray="2 2"/>${text(s.label ?? "", 40, "tl-seg-text tl-seg-faint")}`;
+        case "idle":
+          return `<line x1="${x0}" x2="${x0 + w}" y1="${y + h / 2}" y2="${y + h / 2}" stroke="var(--lora-faint)" stroke-dasharray="1 3"/>${w > 40 ? `<rect x="${x0 + w / 2 - (s.label?.length ?? 0) * 2.6 - 4}" y="${y + h / 2 - 7}" width="${(s.label?.length ?? 0) * 5.2 + 8}" height="14" fill="var(--lora-panel)"/>` : ""}${text(s.label ?? "", 40, "tl-seg-text tl-seg-faint")}`;
+        case "process":
+          return `<rect x="${x0}" y="${y + 3}" width="${w}" height="${h - 6}" rx="3" fill="var(--lora-request)" fill-opacity="0.16" stroke="var(--lora-request)" stroke-opacity="0.5"/>${text(s.label ?? "", 70)}`;
+        case "cad":
+          return `<rect x="${x0}" y="${y + 2}" width="${Math.max(w, 2)}" height="${h - 4}" fill="var(--lora-ink)" opacity="0.75"/>`;
+        case "cad-busy":
+          return `<rect x="${x0}" y="${y + 2}" width="${Math.max(w, 2)}" height="${h - 4}" fill="var(--lora-collision)"/><text x="${x0 + 3}" y="${y - 2}" class="tl-seg-text tl-busy">busy</text>`;
+        default: {
+          const fill = s.collided ? "var(--lora-collision)" : COLOR[s.kind];
+          const bw = Math.max(w, 3);
+          const label = s.collided ? "✕" : s.label ?? "";
+          const lbl =
+            bw > 30
+              ? `<text x="${x0 + bw / 2}" y="${mid}" text-anchor="middle" class="tl-seg-text tl-on-solid">${esc(label)}</text>`
+              : s.kind === "data"
+                ? `<text x="${x0 + bw + 3}" y="${mid}" class="tl-seg-text tl-data-sf">${esc(label)}</text>`
+                : "";
+          return `<rect x="${x0}" y="${y + 1}" width="${bw}" height="${h - 2}" rx="2" fill="${fill}"/>${lbl}`;
+        }
+      }
+    }
+
+    function drawLanes() {
+      const L = sim.lanes.length;
+      const H = laneY(L) + 10;
+      lanesSvg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      const parts: string[] = [];
+      parts.push(
+        `<defs><pattern id="tl-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" stroke="var(--lora-faint)" stroke-opacity="0.45" stroke-width="1"/></pattern></defs>`,
+      );
+
+      // Phase band
+      sim.phases.forEach((p, i) => {
+        const x0 = x(p.t0);
+        const w = x(p.t1) - x0;
+        const fill = i % 2 === 0 ? "var(--lora-surface)" : "transparent";
+        parts.push(`<rect x="${x0}" y="0" width="${w}" height="${BAND}" fill="${fill}"/>`);
+        if (p.name.startsWith("Data")) {
+          sim.slotStarts.forEach((s, k) => {
+            const sx = x(s);
+            parts.push(`<line x1="${sx}" x2="${sx}" y1="0" y2="${laneY(L) - LANE_GAP + 4}" stroke="var(--lora-line-strong)" stroke-dasharray="${k === 0 ? "0" : "2 3"}"/>`);
+            parts.push(`<text x="${sx + (x(s + 5) - sx) / 2}" y="15" text-anchor="middle" class="tl-band-text">Slot ${k}</text>`);
+          });
+        } else if (w > 34) {
+          parts.push(`<text x="${x0 + w / 2}" y="15" text-anchor="middle" class="tl-band-text">${p.name}</text>`);
+        }
+        parts.push(`<line x1="${x0}" x2="${x0}" y1="0" y2="${laneY(L) - LANE_GAP + 4}" stroke="var(--lora-line-strong)"/>`);
+      });
+
+      // Time axis (every 10 s) under the band
+      for (let s = 10; s < sim.end; s += 10) {
+        parts.push(`<text x="${x(s)}" y="${TOP - 3}" text-anchor="middle" class="tl-axis">${s}s</text>`);
+      }
+
+      // Lanes
+      sim.lanes.forEach((lane: Lane, i) => {
+        const y = laneY(i);
+        parts.push(`<line x1="${LEFT}" x2="${W - RIGHT}" y1="${y + LANE_H / 2}" y2="${y + LANE_H / 2}" stroke="var(--lora-line)"/>`);
+        parts.push(`<text x="8" y="${y + 11}" class="tl-lane-name">${lane.isGateway ? "Gateway" : `Node ${lane.id}`}</text>`);
+        const sub = lane.isGateway
+          ? "master · SF varies"
+          : lane.slot === undefined
+            ? "not scheduled"
+            : `slot ${lane.slot} · SF${lane.sf}`;
+        parts.push(`<text x="8" y="${y + 23}" class="tl-lane-sub">${sub}</text>`);
+        for (const s of lane.segments) parts.push(segRect(s, y, LANE_H));
+      });
+
+      // Message connectors at reception time
+      const gwBottom = laneY(0) + LANE_H;
+      for (const m of sim.messages) {
+        const mx = x(m.t1);
+        if (m.from === "GW") {
+          const yEnd = laneY(L - 1);
+          if (L > 1) {
+            parts.push(`<line x1="${mx}" x2="${mx}" y1="${gwBottom}" y2="${yEnd + 1}" stroke="${COLOR[m.type]}" stroke-width="1.25" opacity="0.8"/>`);
+            for (let i = 1; i < L; i++) parts.push(`<circle cx="${mx}" cy="${laneY(i) + 1}" r="2.4" fill="${COLOR[m.type]}"/>`);
+          }
+        } else {
+          const i = sim.lanes.findIndex((l) => l.id === m.from);
+          const y0 = laneY(i);
+          const color = m.ok ? COLOR[m.type] : "var(--lora-collision)";
+          parts.push(`<line x1="${mx}" x2="${mx}" y1="${y0}" y2="${gwBottom + 4}" stroke="${color}" stroke-width="1.25" opacity="0.8" ${m.ok ? "" : 'stroke-dasharray="2 2"'}/>`);
+          parts.push(
+            m.ok
+              ? `<path d="M${mx - 3},${gwBottom + 6} L${mx},${gwBottom + 1} L${mx + 3},${gwBottom + 6}z" fill="${color}"/>`
+              : `<text x="${mx}" y="${gwBottom + 11}" text-anchor="middle" class="tl-x">✕</text>`,
+          );
+        }
+      }
+
+      parts.push(`<rect data-veil x="0" y="0" width="0" height="${H}" fill="var(--lora-panel)" opacity="0.62"/>`);
+      parts.push(`<line data-playhead x1="0" x2="0" y1="0" y2="${H - 6}" stroke="var(--lora-ink)" stroke-width="1.5"/>`);
+      lanesSvg.innerHTML = parts.join("");
+      playhead = lanesSvg.querySelector("[data-playhead]")!;
+      veil = lanesSvg.querySelector("[data-veil]")!;
+    }
+
+    function drawRadioStatic() {
+      const parts: string[] = [];
+      sim.lanes.slice(1).forEach((_, i) => {
+        const p = NODE_POS[i];
+        parts.push(`<line x1="${p.x}" y1="${p.y}" x2="${GW_POS.x}" y2="${GW_POS.y}" stroke="var(--lora-line-strong)" stroke-dasharray="3 4"/>`);
+      });
+      parts.push(
+        `<g transform="translate(${GW_POS.x} ${GW_POS.y})"><path d="M-6 -27 L0 -19 L6 -27 M0 -19 V-33" fill="none" stroke="var(--lora-ink)" stroke-width="1.5" stroke-linecap="round"/><rect x="-28" y="-19" width="56" height="38" rx="8" fill="var(--lora-ink)"/><text y="-1" text-anchor="middle" class="tl-r-gw">GATEWAY</text></g>`,
+      );
+      sim.lanes.slice(1).forEach((lane, i) => {
+        const p = NODE_POS[i];
+        parts.push(
+          `<g transform="translate(${p.x} ${p.y})"><text y="-22" text-anchor="middle" class="tl-r-name">Node ${lane.id}</text><text y="-11" text-anchor="middle" class="tl-r-meta">${lane.rssi} dBm · ${lane.snr} dB</text></g>`,
+        );
+      });
+      radioStatic.innerHTML = parts.join("");
+    }
+
+    function segAt(lane: Lane, time: number) {
+      return lane.segments.find((s) => s.t0 <= time && time < s.t1) ?? lane.segments[lane.segments.length - 1];
+    }
+
+    function gwStatus(time: number) {
+      const s = segAt(sim.lanes[0], time);
+      const slot = sim.slotStarts.findIndex((st) => time >= st && time < st + 5);
+      switch (s.kind) {
+        case "beacon":
+          return { text: "TX Beacon", sf: 12 };
+        case "schedule":
+          return { text: "TX Schedule", sf: 12 };
+        case "cad":
+          return { text: "Sensing channel", sf: 12 };
+        case "process":
+          return { text: "Processing · Wi-Fi uplink", sf: 12 };
+        case "rx":
+          if (slot >= 0) return { text: `Slot ${slot} · listening`, sf: Number(s.label?.slice(2)) };
+          return { text: `Request window · ${(s.t1 - time).toFixed(1)} s left`, sf: 12 };
+        default:
+          return { text: slot >= 0 ? `Slot ${slot} · unassigned` : "Waiting for slots", sf: 12 };
+      }
+    }
+
+    function nodeStatus(lane: Lane, time: number) {
+      const s = segAt(lane, time);
+      const left = Math.max(0, s.t1 - time).toFixed(1);
+      switch (s.kind) {
+        case "rx":
+          return { text: s.label === "wait Schedule" ? "Listening for Schedule" : "Listening for Beacon", sleep: false, sf: 12 };
+        case "wait":
+          return { text: s.label === "retry" ? `Retry in ${left} s` : `Backoff · ${left} s`, sleep: false, sf: 12 };
+        case "cad":
+          return { text: "Sensing channel (CAD)", sleep: false, sf: lane.sf ?? 12 };
+        case "cad-busy":
+          return { text: "Channel busy!", sleep: false, sf: 12, alert: true };
+        case "request":
+          return { text: s.collided ? "TX Request · collided" : "TX Request", sleep: false, sf: 12, alert: s.collided };
+        case "data":
+          return { text: `TX Data · ${s.label}`, sleep: false, sf: lane.sf ?? 12 };
+        case "sleep":
+          return { text: `Deep sleep · wakes in ${left} s`, sleep: true, sf: 12 };
+        default:
+          return { text: "", sleep: false, sf: 12 };
+      }
+    }
+
+    function drawRadioDynamic(time: number) {
+      const parts: string[] = [];
+      // Packets in flight. Short frames linger so they stay visible at any speed.
+      for (const m of sim.messages) {
+        const dur = Math.max(m.t1 - m.t0, 0.9);
+        const p = (time - m.t0) / dur;
+        if (p < 0 || p > 1.15) continue;
+        const k = Math.min(p, 1);
+        const color = m.ok ? COLOR[m.type] : "var(--lora-collision)";
+        if (m.from === "GW") {
+          const r = 30 + k * 250;
+          parts.push(`<circle cx="${GW_POS.x}" cy="${GW_POS.y}" r="${r}" fill="none" stroke="${color}" stroke-width="2" opacity="${(1 - k) * 0.8}"/>`);
+          sim.lanes.slice(1).forEach((_, i) => {
+            const n = NODE_POS[i];
+            const px = GW_POS.x + (n.x - GW_POS.x) * k;
+            const py = GW_POS.y + (n.y - GW_POS.y) * k;
+            parts.push(`<circle cx="${px}" cy="${py}" r="4.5" fill="${color}"/>`);
+          });
+        } else {
+          const i = sim.lanes.findIndex((l) => l.id === m.from) - 1;
+          const n = NODE_POS[i];
+          const reach = m.ok ? k : Math.min(k, 0.55);
+          const px = n.x + (GW_POS.x - n.x) * reach;
+          const py = n.y + (GW_POS.y - n.y) * reach;
+          parts.push(`<circle cx="${n.x}" cy="${n.y}" r="${16 + k * 26}" fill="none" stroke="${color}" stroke-width="1.5" opacity="${(1 - k) * 0.7}"/>`);
+          parts.push(`<circle cx="${px}" cy="${py}" r="4.5" fill="${color}"/>`);
+          if (!m.ok && k > 0.5) parts.push(`<text x="${px}" y="${py - 9}" text-anchor="middle" class="tl-x">✕</text>`);
+        }
+      }
+
+      // Gateway radio state
+      const g = gwStatus(time);
+      parts.push(`<text x="${GW_POS.x}" y="${GW_POS.y + 12}" text-anchor="middle" class="tl-r-sf-gw">SF${g.sf}</text>`);
+      parts.push(`<text x="${GW_POS.x}" y="${GW_POS.y + 36}" text-anchor="middle" class="tl-r-status">${esc(g.text)}</text>`);
+
+      // Nodes
+      sim.lanes.slice(1).forEach((lane, i) => {
+        const p = NODE_POS[i];
+        const st = nodeStatus(lane, time);
+        const op = st.sleep ? 0.4 : 1;
+        parts.push(
+          `<g transform="translate(${p.x} ${p.y})" opacity="${op}"><rect x="-20" y="-6" width="40" height="24" rx="6" fill="var(--lora-panel)" stroke="${st.alert ? "var(--lora-collision)" : "var(--lora-ink)"}" stroke-width="1.25"/><rect x="-12" y="0" width="11" height="11" rx="1.5" fill="var(--lora-ink)"/><path d="M4 2h8M4 6h8M4 10h8" stroke="var(--lora-ink)" stroke-width="1.25" stroke-linecap="round"/></g>`,
+        );
+        if (st.sleep) parts.push(`<text x="${p.x + 24}" y="${p.y - 1}" class="tl-zz">z<tspan dy="-5" font-size="8">z</tspan></text>`);
+        parts.push(
+          `<text x="${p.x}" y="${p.y + 32}" text-anchor="middle" class="tl-r-status${st.alert ? " tl-r-alert" : ""}">${esc(st.text)}</text>`,
+        );
+        parts.push(`<text x="${p.x}" y="${p.y + 44}" text-anchor="middle" class="tl-r-sf">radio SF${st.sf}</text>`);
+      });
+
+      radioDyn.innerHTML = parts.join("");
+    }
+
+    function render() {
+      const px = x(t);
+      playhead.setAttribute("x1", String(px));
+      playhead.setAttribute("x2", String(px));
+      veil.setAttribute("x", String(px));
+      veil.setAttribute("width", String(Math.max(W - RIGHT - px, 0)));
+      scrub.value = String(Math.round((t / sim.end) * 1000));
+      clock.textContent = t.toFixed(1);
+      const phase = sim.phases.find((p) => t >= p.t0 && t < p.t1) ?? sim.phases[sim.phases.length - 1];
+      phaseEl.textContent = phase.name === "Next" ? "Next cycle" : phase.name;
+      let idx = -1;
+      for (let i = 0; i < sim.events.length; i++) if (sim.events[i].t <= t + 1e-6) idx = i;
+      if (idx !== lastEvent) {
+        lastEvent = idx;
+        narration.textContent = idx >= 0 ? sim.events[idx].text : "";
+      }
+      drawRadioDynamic(t);
+    }
+
+    function rebuild() {
+      sim = simulate(inputs());
+      total.textContent = sim.cycle.toFixed(1);
+      const shares = sim.lanes
+        .slice(1)
+        .filter((l) => l.slot !== undefined)
+        .map((l) => Math.round(l.sleepShare * 100));
+      energy.innerHTML = shares.length
+        ? `Nodes spend <b>${Math.min(...shares)}${Math.max(...shares) !== Math.min(...shares) ? `–${Math.max(...shares)}` : ""}%</b> of each cycle in deep sleep (~7 µA). The rest is spent listening for the Beacon and the Schedule.`
+        : "";
+      t = Math.min(t, sim.end);
+      lastEvent = -2;
+      drawLanes();
+      drawRadioStatic();
+      render();
+    }
+
+    function setPlaying(on: boolean) {
+      playing = on;
+      playIcon.setAttribute("d", on ? "M4 2.5h3v11H4zM9 2.5h3v11H9z" : "M4 2.5v11l9-5.5z");
+      playLabel.textContent = on ? "Pause" : "Play";
+      playBtn.setAttribute("aria-label", on ? "Pause" : "Play");
+      cancelAnimationFrame(raf);
+      if (on) {
+        if (t >= sim.end) t = 0;
+        last = performance.now();
+        raf = requestAnimationFrame(tick);
+      }
+    }
+
+    function tick(now: number) {
+      const dt = Math.min((now - last) / 1000, 0.1);
+      last = now;
+      if (now < holdUntil) {
+        raf = requestAnimationFrame(tick);
+        return;
+      }
+      t += dt * speed;
+      if (t >= sim.end) {
+        t = 0;
+        holdUntil = now + 900;
+      }
+      render();
+      raf = requestAnimationFrame(tick);
+    }
+
+    function seekFromPointer(e: PointerEvent) {
+      const r = lanesSvg.getBoundingClientRect();
+      const vx = ((e.clientX - r.left) / r.width) * W;
+      t = Math.min(Math.max(((vx - LEFT) / (W - LEFT - RIGHT)) * sim.end, 0), sim.end);
+      render();
+    }
+
+    function press(group: string, btn: HTMLElement) {
+      for (const b of root.querySelectorAll(`[${group}]`)) b.setAttribute("aria-pressed", String(b === btn));
+    }
+
+    playBtn.addEventListener("click", () => {
+      userPaused = playing;
+      setPlaying(!playing);
+    });
+    scrub.addEventListener("input", () => {
+      t = (Number(scrub.value) / 1000) * sim.end;
+      render();
+    });
+    lanesSvg.addEventListener("pointerdown", (e) => {
+      seekFromPointer(e);
+      lanesSvg.setPointerCapture(e.pointerId);
+    });
+    lanesSvg.addEventListener("pointermove", (e) => {
+      if (lanesSvg.hasPointerCapture(e.pointerId)) seekFromPointer(e);
+    });
+    for (const b of root.querySelectorAll<HTMLButtonElement>("[data-nodes]")) {
+      b.addEventListener("click", () => {
+        nodes = Number(b.dataset.nodes);
+        backoffs = [...PRESET_BACKOFFS[nodes]];
+        collisionBtn.disabled = nodes < 2;
+        if (nodes < 2) {
+          collision = false;
+          collisionBtn.setAttribute("aria-pressed", "false");
+        }
+        press("data-nodes", b);
+        t = 0;
+        rebuild();
+      });
+    }
+    for (const b of root.querySelectorAll<HTMLButtonElement>("[data-speed]")) {
+      b.addEventListener("click", () => {
+        speed = Number(b.dataset.speed);
+        press("data-speed", b);
+      });
+    }
+    collisionBtn.addEventListener("click", () => {
+      collision = !collision;
+      collisionBtn.setAttribute("aria-pressed", String(collision));
+      t = 0;
+      rebuild();
+    });
+    $<HTMLButtonElement>("[data-reroll]").addEventListener("click", () => {
+      backoffs = Array.from({ length: 4 }, () => Math.round(Math.random() * 7000) / 1000);
+      collision = false;
+      collisionBtn.setAttribute("aria-pressed", "false");
+      t = 0;
+      rebuild();
+    });
+
+    rebuild();
+
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && !userPaused) setPlaying(true);
+        else if (!entry.isIntersecting && playing) setPlaying(false);
+      },
+      { threshold: 0.35 },
+    );
+    io.observe(root);
+
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }
+
+  let cleanups: (() => void)[] = [];
+  document.addEventListener("astro:page-load", () => {
+    cleanups = [...document.querySelectorAll<HTMLElement>("[data-lora-timeline]")].map(setup);
+  });
+  document.addEventListener("astro:before-swap", () => {
+    for (const c of cleanups) c();
+    cleanups = [];
+  });
+</script>
+
+<style is:global>
+  [data-lora-timeline] .tl-band-text {
+    font-size: 9.5px;
+    font-weight: 600;
+    fill: var(--lora-muted);
+  }
+  [data-lora-timeline] .tl-axis {
+    font-size: 8.5px;
+    fill: var(--lora-faint);
+  }
+  [data-lora-timeline] .tl-lane-name {
+    font-size: 10.5px;
+    font-weight: 600;
+    fill: var(--lora-ink);
+  }
+  [data-lora-timeline] .tl-lane-sub {
+    font-size: 8.5px;
+    fill: var(--lora-muted);
+  }
+  [data-lora-timeline] .tl-seg-text {
+    font-size: 8.5px;
+    fill: var(--lora-muted);
+    pointer-events: none;
+  }
+  [data-lora-timeline] .tl-seg-faint {
+    fill: var(--lora-faint);
+  }
+  [data-lora-timeline] .tl-on-solid {
+    fill: #fff;
+    font-weight: 600;
+  }
+  [data-lora-timeline] .tl-data-sf {
+    fill: var(--lora-data);
+    font-weight: 600;
+  }
+  [data-lora-timeline] .tl-busy {
+    fill: var(--lora-collision);
+    font-weight: 600;
+  }
+  [data-lora-timeline] .tl-x {
+    font-size: 11px;
+    font-weight: 700;
+    fill: var(--lora-collision);
+  }
+  [data-lora-timeline] .tl-r-gw {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    fill: var(--lora-panel);
+  }
+  [data-lora-timeline] .tl-r-sf-gw {
+    font-size: 10px;
+    font-weight: 600;
+    fill: var(--lora-panel);
+    opacity: 0.75;
+  }
+  [data-lora-timeline] .tl-r-name {
+    font-size: 10.5px;
+    font-weight: 600;
+    fill: var(--lora-ink);
+  }
+  [data-lora-timeline] .tl-r-meta,
+  [data-lora-timeline] .tl-r-sf {
+    font-size: 8.5px;
+    fill: var(--lora-muted);
+  }
+  [data-lora-timeline] .tl-r-status {
+    font-size: 10px;
+    font-weight: 500;
+    fill: var(--lora-ink);
+  }
+  [data-lora-timeline] .tl-r-alert {
+    fill: var(--lora-collision);
+  }
+  [data-lora-timeline] .tl-zz {
+    font-size: 11px;
+    font-weight: 600;
+    fill: var(--lora-muted);
+  }
+</style>

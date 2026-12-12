@@ -1,90 +1,106 @@
 ---
 title: "IoT Open Platform: Connectivity Solutions"
-description: "Final bachelor's thesis"
+description: "A LoRa MAC protocol for ESP32 sensor nodes: discovery, TDMA slots and deep sleep."
 date: "Feb 14, 2025"
 demoURL: "https://apren.upc.edu/ca/materials/2117_424891"
 repoURL: "https://github.com/paugarcia32/TFG"
 tags: ["LoRa", "IoT", "BLE", "ESP32"]
 ---
-import Timeline from "../../../components/Timeline.astro";
-import FeatureGrid from "../../../components/FeatureGrid.astro";
+import SystemOverview from "@components/lora/SystemOverview.astro";
+import ProtocolTimeline from "@components/lora/ProtocolTimeline.astro";
+import SpreadingFactorExplorer from "@components/lora/SpreadingFactorExplorer.astro";
+import PacketAnatomy from "@components/lora/PacketAnatomy.astro";
+import NodeStateMachine from "@components/lora/NodeStateMachine.astro";
+import DutyCycleComparison from "@components/lora/DutyCycleComparison.astro";
 
 ## Project Overview
 
-This project is my final bachelor's thesis. It builds an IoT platform for citizen science, where volunteers deploy sensor nodes to collect environmental data in the field.
+This is my bachelor's thesis in Telecommunications Engineering (Telematics), part of an open IoT platform for citizen science. Volunteers deploy small sensor nodes outdoors: in a park, a field or a riverbank, wherever there is something worth measuring. The nodes must run on batteries, cost little, and keep working where there is no Wi-Fi and no LoRaWAN network.
 
-The device targets deployments where Wi-Fi is unavailable. It connects via LoRa (Long Range) radio when no internet infrastructure is present, and falls back to Wi-Fi when it is. Configuration happens wirelessly over BLE, and settings persist across power cycles using non-volatile memory. The thesis focuses specifically on the connectivity layer: how nodes discover each other, access the shared radio channel, and deliver data to a gateway within regulatory constraints.
+The thesis covers the connectivity layer of that platform. A node connects over Wi-Fi when it can and falls back to LoRa radio when it cannot. A phone configures it over Bluetooth Low Energy (BLE), and the settings survive reboots in non-volatile memory. Most of the work, and most of this page, goes into the part that does not come off the shelf: **a medium access protocol designed from scratch on top of raw LoRa**. It lets one ESP32 gateway collect data from up to four ESP32 nodes. Nodes discover the gateway, negotiate a private time slot and a spreading factor suited to their link, and sleep for most of every cycle, all within the European rules for the 868 MHz band.
 
----
+<SystemOverview />
 
-## Solution Implemented
+## Why raw LoRa needs a protocol
 
-The final result is a prototype device configurable via Bluetooth Low Energy (BLE). During setup, the device receives Wi-Fi credentials (SSID and password), which are stored in non-volatile memory (NVS) to persist through deep sleep cycles. If no Wi-Fi is configured or the credentials are invalid, the device automatically falls back to the custom LoRa protocol.
+LoRa is only a physical layer. It turns bits into chirps that travel kilometres on a few milliwatts, but it says nothing about who may talk when, how a receiver tells frames apart, or how a sleeping node knows when to wake up. Two nodes that transmit together simply destroy each other's frames.
 
-This custom LoRa protocol operates on a 60-second loop, during which each node transmits sensor data in an ordered and optimized manner. The protocol avoids collisions between node transmissions and remains compliant with EU radio frequency regulations.
+LoRaWAN solves those problems, but it needs network infrastructure: an operator's gateways and a network server. The scenario here has neither. Instead, any ESP32 with Wi-Fi can act as a LoRa gateway for the nodes around it, and the protocol between them has to be defined from zero. That protocol had to meet five constraints:
 
----
+1. **Shared channel, no shared clock.** Nodes boot at arbitrary moments and have no common time reference, so the protocol must synchronise them.
+2. **Battery-powered nodes.** The radio and CPU should be off for as long as possible, which means a node must know in advance when it will need them.
+3. **Heterogeneous links.** A node one metre from the gateway and one at the edge of coverage should not pay the same airtime cost.
+4. **Regulation.** In the EU, the 868.0–868.6 MHz sub-band allows either a duty cycle of at most 1% (36 s of airtime per hour) or *polite spectrum access*: listen before talk, with a clear-channel threshold.
+5. **Simple nodes.** The intelligence should live in the gateway, so node firmware stays small and predictable.
 
-## Design Process
+## LoRa in two minutes
 
-<Timeline
-  items={[
-    {
-      title: "Step 1 — LoRa Foundations",
-      description: "Understanding how LoRa works: modulation basics, spreading factors, and long-range propagation characteristics.",
-    },
-    {
-      title: "Step 2 — ETSI Regulations",
-      description: "Studying European frequency band restrictions at 868 MHz, duty cycle compliance (≤1%), and Polite Spectrum Access requirements.",
-    },
-    {
-      title: "Step 3 — Medium Access Protocols",
-      description: "Evaluating CSMA and TDMA approaches to handle multi-node access in a LoRa network without a central synchronization clock.",
-    },
-    {
-      title: "Step 4 — Optimal SF Calculation",
-      description: "Designing an algorithm to select the optimal Spreading Factor per node based on RSSI and SNR, minimizing Time-on-Air and duty cycle usage.",
-    },
-    {
-      title: "Step 5 — LoRa Protocol Definition",
-      description: "Designing the message structure and communication flow: Beacon, Request, Schedule, and Data message types.",
-    },
-    {
-      title: "Step 6 — Slot Negotiation",
-      description: "Implementing a TDMA slot assignment mechanism where the gateway assigns time slots and optimal SF to each node after the initial CSMA-based handshake.",
-    },
-  ]}
-/>
+Three radio parameters shape every decision in the protocol:
 
----
+- **Spreading factor (SF7–SF12)** sets how long each symbol lasts. One SF step doubles the symbol duration. Longer symbols are easier to detect below the noise floor, so range grows, but so does the *time on air* (ToA) of every frame.
+- **Bandwidth** (125 kHz here) trades speed for sensitivity in a similar way.
+- **Coding rate** (4/5 here) adds forward error correction bits. It makes the link more robust against interference without changing its range.
 
-## Implementation
+Time on air is the critical quantity. It drains the battery, occupies the shared channel, and under the 1% duty-cycle rule forces the transmitter to stay silent for 99 times as long afterwards. The same 4-byte Data frame takes **36 ms at SF7 and 827 ms at SF12**: 23 times longer.
 
-### Protocol Characteristics
+## The protocol at a glance
 
-<FeatureGrid
-  columns={3}
-  items={[
-    { icon: "link", title: "Up to 4 Nodes", description: "Supports up to 4 field nodes and 1 gateway in a single network." },
-    { icon: "wifi", title: "SF Optimization", description: "Optimal Spreading Factor calculated per node based on RSSI and SNR." },
-    { icon: "battery-100", title: "Energy Efficient", description: "TDMA-based scheduling enables deep sleep between transmissions." },
-    { icon: "circle-stack", title: "Data Persistent", description: "Configuration stored in non-volatile memory (NVS) across power cycles." },
-    { icon: "shield-check", title: "ETSI Compliant", description: "Duty cycle ≤1% at 868 MHz with Polite Spectrum Access support." },
-    { icon: "arrows-right-left", title: "Collision Avoidance", description: "CSMA for initial access, TDMA for scheduled data transmission." },
-  ]}
-/>
+The gateway acts as the *master* and the nodes as *slaves*. Each cycle has three stages, followed by a processing window:
 
-### Medium Access Control
+1. **Discovery.** The gateway broadcasts a Beacon. Nodes answer with a Request, using random backoff and carrier sense (CSMA) because nobody is synchronised yet.
+2. **Organisation.** The gateway replies with a single Schedule that gives every node a time slot and an optimal SF.
+3. **Data.** Each node wakes up in its own 5 s slot, sends its reading and goes back to sleep. The medium is now shared by time division (TDMA), so nodes cannot collide.
 
-Since LoRa does not natively support any medium access control, two complementary approaches were implemented:
+The Beacon doubles as the clock. It comes at a fixed interval, so every node can compute its next wake-up from the moment it heard the last one. The animation below simulates one complete cycle with the firmware's real timings.
 
-**CSMA (Carrier Sense Multiple Access)** is used during the initial phase of communication. Without a central clock to synchronize all nodes from the start, each node listens to the channel before transmitting. If the channel is busy, the node waits one second and tries again. This mechanism avoids collisions during the bootstrap phase and satisfies the Polite Spectrum Access requirement defined by ETSI.
+<ProtocolTimeline />
 
-**TDMA (Time Division Multiple Access)** is used once the gateway knows how many nodes are present. The gateway assigns a specific time slot to each node, so every node knows exactly when to transmit, eliminating the need to listen before sending. This simplifies node logic (nodes act as slaves, the gateway as master) and allows nodes to sleep between their assigned slots, significantly reducing power consumption. Even in TDMA mode, Polite Spectrum Access is respected before each transmission.
+### Stage 1: Discovery
 
-### Spreading Factor Selection
+Nodes start in receive mode at SF12, the most robust setting, so even the furthest node can hear the gateway. Before transmitting, the gateway runs **Channel Activity Detection (CAD)**, the SX1262's built-in listen-before-talk, and then broadcasts the **Beacon** at SF12. As soon as the Beacon is on air, the gateway opens a 10 s window to collect Requests.
 
-To optimize LoRa communication between the gateway and nodes, the optimal Spreading Factor is calculated per node based on the received RSSI and SNR. A lower SF results in a shorter Time-on-Air and lower duty cycle usage for nodes with a strong signal.
+If every node answered at once, the Requests would collide. Each node therefore waits a **random time between 0 and 7 s**, senses the channel and transmits only if it is free. If CAD reports activity, the node waits 1 s and tries again. This is classic CSMA, the only option before nodes share a clock.
+
+The 7 s bound comes from the size of the window. The gateway's 10 s countdown starts with the Beacon, so a Request must fit after the Beacon's 827 ms ToA, its own 827 ms ToA, and a possible 1 s retry: 10 − 0.827 − 0.827 − 1 ≈ 7.35 s. The firmware rounds this down to 7 s to leave margin.
+
+While Requests arrive, the gateway records each node's ID together with the **RSSI and SNR of that packet**. Those two numbers describe the quality of that node's link, and they drive the SF selection described below.
+
+### Stage 2: Organisation
+
+When the window closes, the gateway senses the channel again and sends one **Schedule** at SF12. It lists, for every node it heard, the node's ID, its optimal SF and its slot index. Slots go out in arrival order: the first Request decoded gets slot 0.
+
+Each node searches the Schedule for its own ID:
+
+- **Found:** the node switches its radio to the assigned SF, computes how long it can sleep, `10 s + 5 s × slot`, writes its state to RTC memory and enters **deep sleep**.
+- **Missing:** its Request collided or arrived late. The node deep-sleeps for 40 s, which brings it back in time for the next Beacon, and retries from the start. One lost Request costs one reading, never a deadlock.
+
+The gateway leaves 10 s between the Schedule and the first slot. That gives the nodes time to decode the Schedule, reconfigure the radio and fall asleep, even after the slowest possible Schedule.
+
+### Stage 3: Data slots
+
+Four slots of 5 s follow, one per possible node. In each slot the gateway **retunes its receiver to the SF of the node that owns it** and listens. The node wakes from its timer, senses the channel (polite spectrum access still applies) and sends its **Data** frame with one byte of sensor reading. Unassigned slots stay silent, but the gateway still waits them out. That keeps the cycle length constant, which is what lets every node predict the next Beacon.
+
+The slot length is a worst-case budget plus headroom. Between the end of a Schedule and a node's Data, the longest possible delay is the 4-node Schedule (991 ms), plus a Data frame at SF12 (827 ms), plus the 70 ms the ESP32 needs to wake from deep sleep: about 1.9 s. The 5 s slot leaves room for larger payloads in future versions.
+
+After transmitting, the node resets its radio to SF12 and sleeps again, for `10 s + 5 s × (3 − slot)`: the remaining slots plus the gateway's processing window. It wakes up just before the next Beacon.
+
+### Processing and the next cycle
+
+After the last slot, the gateway keeps 10 s to process the readings and forward them, then the cycle starts over. The resulting timing budget:
+
+| Phase | Duration | Why |
+|-------|----------|-----|
+| Beacon | 0.83 s | 3 bytes at SF12 |
+| Request window | 10 s | 7 s max backoff + Request ToA + one 1 s retry |
+| Schedule | 0.83–0.99 s | 5–10 bytes at SF12, depending on node count |
+| Set-up gap | 10 s | Decode, retune and enter deep sleep |
+| Data slots | 4 × 5 s | ≤ 1.9 s worst-case delay, plus headroom |
+| Processing | 10 s | Gateway handles and forwards the data |
+| **Cycle** | **≈ 51.8 s** | **Measured on hardware: 51.4 s** |
+
+## Choosing a spreading factor per node
+
+Sending every frame at SF12 would work, but it would waste airtime and battery on nodes with excellent links. The gateway therefore picks, for each node, **the lowest SF whose sensitivity and SNR limit are both satisfied** by the Request it just received. The thresholds come from a published study that relates each SF to the minimum RSSI and SNR it can demodulate at 125 kHz:
 
 ```cpp
 uint8_t calculateOptimalSF(float rssi, float snr) {
@@ -100,31 +116,101 @@ uint8_t calculateOptimalSF(float rssi, float snr) {
 }
 ```
 
-### Message Types
+Both conditions matter. RSSI measures how strong the signal is, and SNR measures how far it stands above the noise. A strong signal in a noisy environment can still need a high SF. Drag the sliders to see where the decision lands:
 
-All messages share a common header with the following fields:
+<SpreadingFactorExplorer />
 
-- **Message type** (2 bits): `00` Beacon · `01` Request · `10` Schedule · `11` Data
-- **Gateway flag** (1 bit): `0` = node · `1` = gateway
-- **Reserved flags** (5 bits): reserved for future use
-- **Transmitter node ID** (8 bits)
-- **Receiver node ID** (8 bits)
+Only the Data frame uses the optimal SF. Beacon, Request and Schedule always travel at SF12 because they must reach every node, including those whose link is still unknown.
 
-| Message | Sender | Purpose |
-|---------|--------|---------|
-| **Beacon** | Gateway | Announces the gateway on the configured channel |
-| **Request** | Node | Confirms Beacon reception and requests transmission resources |
-| **Schedule** | Gateway | Assigns optimal SF and time slot to each responding node |
-| **Data** | Node | Transmits sensor readings to the gateway |
+## Frame formats
 
-The Schedule message carries per-node assignments: node ID (8 bits), optimal SF (3 bits), and slot index (2 bits). In the worst case with 4 active nodes, the Schedule message reaches 76 bits (10 bytes).
+Every frame starts with the same 24-bit header: a 2-bit message type, a 1-bit gateway flag, 5 reserved bits, and the 8-bit transmitter and receiver IDs. Beacon and Request consist of the header alone. The Schedule adds 13 bits per node (ID, SF, slot), so with four nodes it reaches 76 bits, or 10 bytes. The Data frame adds one byte of reading.
 
----
+<PacketAnatomy />
+
+Encoding the SF as `SF − 7` fits all six values in 3 bits, and four slots fit in 2. The format is deliberately compact because airtime at SF12 grows in steps: going from a 5-byte to a 7-byte Schedule adds 164 ms. The proof-of-concept firmware sends these fields byte-aligned for simplicity. Bit-packing them as specified only makes the frames shorter.
+
+## Sleeping between slots
+
+The ESP32 offers several power modes. Active mode draws the most current. Light sleep turns off the radio and draws around 240 µA, deep sleep around 7 µA, and hibernation around 5 µA. Deep sleep is the useful one here: it keeps the RTC timer running, so the node can wake itself up at a precise moment.
+
+The catch is that waking from deep sleep is a **reboot**: RAM is lost and `setup()` runs again. The node therefore keeps a small state machine and stores the variables it needs in **RTC memory**, which survives deep sleep. On every boot it checks the wake-up cause. After a timer wake-up, `resumeFromDeepSleep()` restores the state and continues where it left off.
+
+<NodeStateMachine />
+
+A scheduled node sleeps twice per cycle: 10–25 s before its slot and 10–25 s after it, always 35 s in total. That is about two thirds of the cycle at 7 µA. The rest of the time it listens for the Beacon, backs off and waits for the Schedule.
+
+## Duty cycle or listen before talk?
+
+The regulation was the single most influential constraint on the design. The 868.0–868.6 MHz band allows two compliance routes, and the choice changes the protocol's whole rhythm:
+
+- **1% duty cycle.** After a transmission of duration *T*, a device must stay silent until 100 × *T* has passed. The gateway's Beacon at SF12 lasts 827 ms, so Beacons could not be closer than 82.7 s. A 4-node Schedule (991 ms) would push the gap to 99 s.
+- **Polite spectrum access.** The device must listen before every transmission and send only on a clear channel. In exchange, the 1% limit does not apply.
+
+The protocol takes the second route: **every transmitter, gateway and nodes alike, runs CAD before every frame**. That is why carrier sense appears even in the TDMA stage, where no collision is expected. With duty cycling, plain ALOHA would have been enough during discovery, but the cycle would almost double.
+
+<DutyCycleComparison />
+
+An earlier design followed the duty-cycle route and tried to recover throughput with the SF: since each step down halves the ToA, a node at SF7 could send many Data frames per Beacon. I discarded it because the gateway would have had to compute, per node, how many frames fit and when, and re-synchronise with each node several times per cycle. Listen before talk gave a shorter cycle with a much simpler schedule.
+
+## Validation on hardware
+
+The protocol ran on Heltec WiFi LoRa 32 V3 boards (ESP32-S3 + Semtech SX1262) using the RadioLib library. Every device logged each transmission and reception (`BTX`, `BRX`, `RTX`, …) to the serial port, and a Python script timestamped the logs into CSV files for analysis.
+
+**Time between messages** (1 gateway, 1 node in slot 0):
+
+| Interval | Measured mean | Expected |
+|----------|---------------|----------|
+| Beacon received → Request sent | 2.81 s (max 3.21 s) | < 7 s |
+| Schedule received → Data sent | 10.19 s | 10 s |
+| Data received → next Beacon | 30.84 s | 30 s |
+| Beacon → Beacon | 51.42 s | ≈ 50 s + frame times |
+
+**Time in deep sleep** over 10 iterations:
+
+| Sleep | Measured mean | Expected |
+|-------|---------------|----------|
+| Schedule → Data | 10.087 s | 10 s |
+| Data → next Beacon | 25.074 s | 25 s |
+
+The extra ~80 ms in each sleep is the boot time after waking. It stays well inside the slot margin.
+
+**Two nodes at once.** The nodes drew random backoffs of 4.3 s and 1.7 s, so the second node got slot 0 and the first got slot 1. They slept 10 s and 15 s respectively before transmitting, and the gateway switched SF between slots. Both nodes stayed synchronised indefinitely, because the Beacon period never changes. Collision recovery also worked as designed: a node missing from the Schedule slept until the next Beacon and joined on the following cycle. You can replay that run in Figure 2 by selecting two nodes.
+
+**CAD reliability.** A separate test characterised the SX1262's channel activity detection. Detection time scales with the SF, from about 0.23 s at SF9 to about 1.24 s at SF12. The detection error rate was high when frames were sent close together and dropped as the spacing grew. Listen before talk is only as good as its detector, so this needs more testing, for example with a different transceiver.
+
+## Beyond the radio
+
+The LoRa protocol is the fallback. In normal operation a node prefers Wi-Fi:
+
+- **BLE provisioning.** The node exposes a BLE service, and a phone app (nRF Connect during development) writes the SSID and password of a 2.4 GHz network.
+- **Persistent configuration.** Credentials are stored in NVS flash through the `Preferences` library, so they survive deep sleep and power loss. Volatile protocol state lives in RTC memory instead.
+- **Automatic fallback.** At boot the node tries the stored network. If it has none, or the credentials fail, it switches to the LoRa protocol.
+
+## Limitations and future work
+
+- **Request collisions.** Two nodes that draw nearly the same backoff both see a free channel and collide, because CAD cannot detect a transmission that starts within its own sensing window. Assigning discovery slots by node ID would remove collisions, at the cost of fixed waiting times.
+- **Static IDs.** Node IDs are hard-coded. They could be set over BLE and stored in NVS, like the Wi-Fi credentials.
+- **One gateway, four nodes.** The 2-bit slot field and the fixed 4 × 5 s data stage cap the network size. Supporting several gateways would let each node pick the closest one and lower its SF further.
+- **No acknowledgements.** A lost Data frame goes unnoticed. The unused part of each slot is long enough for an ACK.
+- **Two firmware images.** Gateway and node run separate code. A single image with a role selected at configuration time would simplify deployment.
+- **No server.** The gateway prints the collected data to its serial port. A small backend would close the loop.
+
+## Tech Stack
+
+| Layer | Technology |
+|-------|-----------|
+| Hardware | Heltec WiFi LoRa 32 V3, Seeed XIAO ESP32-S3 |
+| Radio | Semtech SX1262, 868 MHz, BW 125 kHz, CR 4/5, SF7–SF12 |
+| Firmware | Arduino core for ESP32, C++ |
+| LoRa driver | RadioLib (CAD, RSSI/SNR, per-frame SF switching) |
+| Persistence | NVS via `Preferences`, `RTC_DATA_ATTR` variables |
+| Configuration | BLE GATT, nRF Connect |
+| Analysis | Python scripts that log serial output to CSV |
+| Airtime | Semtech LoRa calculator |
 
 ## Conclusions
 
-This work builds a low-cost, open-source IoT platform that operates in environments with limited or no Wi-Fi connectivity. BLE configuration, NVS persistence, and a custom LoRa protocol let the device adapt to different deployment scenarios without manual reconfiguration.
+The result is a low-cost, open-source node that works with or without infrastructure. With Wi-Fi available, a phone configures it in seconds. Without Wi-Fi it joins a LoRa network that organises itself in about 52 s, keeps up to four nodes collision-free once scheduled, gives each node the cheapest SF its link allows, and keeps every node in deep sleep for about two thirds of the time.
 
-The LoRa protocol handles node discovery, medium access control, spreading factor optimization, and data collection within a 60-second cycle, while staying compliant with ETSI duty cycle regulations at 868 MHz. The CSMA-to-TDMA transition provides flexibility at startup and efficiency during steady-state operation.
-
-Future work could extend the platform to support more nodes, additional sensor types, and more robust over-the-air configuration mechanisms.
+The most valuable lesson was how much the regulation shapes the protocol. Choosing listen before talk over the 1% duty cycle almost halved the cycle time and simplified the schedule, but it made the whole design depend on the transceiver's channel detection. Moving from CSMA at start-up to TDMA in steady state gave the protocol both properties it needed: flexibility when nodes appear, and efficiency once they are known.

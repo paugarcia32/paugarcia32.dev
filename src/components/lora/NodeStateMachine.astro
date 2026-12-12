@@ -1,0 +1,197 @@
+---
+import "./lora.css";
+
+const W = 152;
+const H = 40;
+const states = [
+  { id: "NODE_WAIT_BEACON", x: 20, y: 50, sub: "RX at SF12" },
+  { id: "NODE_REQUEST_SENT", x: 244, y: 50, sub: "Request on air" },
+  { id: "NODE_WAIT_SCHEDULE", x: 468, y: 50, sub: "RX at SF12" },
+  { id: "NODE_SLEEP", x: 20, y: 230, sub: "radio back to SF12" },
+  { id: "NODE_SEND_DATA", x: 244, y: 230, sub: "Data at optimal SF" },
+  { id: "NODE_WAIT_SLOT", x: 468, y: 230, sub: "timer armed" },
+];
+const rtc = [
+  "savedState",
+  "savedSF",
+  "savedSlot",
+  "sleepTimeMs",
+  "wokeFromDeepSleep",
+];
+---
+
+<figure class="lora lora-figure not-prose">
+  <div class="lora-card">
+    <svg class="sm-svg" viewBox="0 0 640 368" role="img" aria-labelledby="sm-title sm-desc">
+      <title id="sm-title">Node state machine</title>
+      <desc id="sm-desc">
+        A node cycles through six states: wait for Beacon, Request sent, wait for Schedule, wait for
+        slot, send Data and sleep. It enters deep sleep twice per cycle. A node missing from the Schedule
+        sleeps 40 seconds. The state is kept in RTC memory so the node can resume after each wake-up.
+      </desc>
+      <defs>
+        <marker id="sm-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L8,4 L0,8 z" fill="var(--lora-muted)"></path>
+        </marker>
+        <marker id="sm-arrow-red" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0,0 L8,4 L0,8 z" fill="var(--lora-collision)"></path>
+        </marker>
+        <pattern id="sm-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1="0" y1="0" x2="0" y2="5" stroke="var(--lora-faint)" stroke-opacity="0.5"></line>
+        </pattern>
+      </defs>
+
+      {/* Main loop edges */}
+      <g class="sm-edge">
+        <path d="M172 70 H240" marker-end="url(#sm-arrow)"></path>
+        <path d="M396 70 H464" marker-end="url(#sm-arrow)"></path>
+        <path d="M544 90 V226" marker-end="url(#sm-arrow)"></path>
+        <path d="M468 250 H400" marker-end="url(#sm-arrow)"></path>
+        <path d="M244 250 H176" marker-end="url(#sm-arrow)"></path>
+        <path d="M96 230 V94" marker-end="url(#sm-arrow)"></path>
+        <path d="M66 50 C 66 14, 126 14, 126 46" marker-end="url(#sm-arrow)"></path>
+      </g>
+      <path class="sm-edge-red" d="M500 90 C 480 182, 170 182, 140 94" marker-end="url(#sm-arrow-red)"></path>
+
+      <g class="sm-edge-label">
+        <text x="208" y="62" text-anchor="middle">Beacon</text>
+        <text x="430" y="62" text-anchor="middle">sent</text>
+        <text x="552" y="112">own ID</text>
+        <text x="552" y="123">found</text>
+        <text x="434" y="242" text-anchor="middle">wake</text>
+        <text x="210" y="242" text-anchor="middle">sent</text>
+        <text x="96" y="12" text-anchor="middle">busy → +1 s</text>
+      </g>
+
+      {/* Deep sleep pills */}
+      <g transform="translate(544 160)">
+        <rect x="-75" y="-12" width="150" height="24" rx="12" class="sm-pill"></rect>
+        <rect x="-75" y="-12" width="150" height="24" rx="12" fill="url(#sm-hatch)"></rect>
+        <text y="4" text-anchor="middle" class="sm-pill-text">deep sleep 10 + 5·slot s</text>
+      </g>
+      <g transform="translate(96 160)">
+        <rect x="-86" y="-12" width="172" height="24" rx="12" class="sm-pill"></rect>
+        <rect x="-86" y="-12" width="172" height="24" rx="12" fill="url(#sm-hatch)"></rect>
+        <text y="4" text-anchor="middle" class="sm-pill-text">deep sleep 10 + 5·(3 − slot) s</text>
+      </g>
+      <g transform="translate(320 160)">
+        <rect x="-96" y="-12" width="192" height="24" rx="12" class="sm-pill sm-pill-red"></rect>
+        <text y="4" text-anchor="middle" class="sm-pill-text sm-red">not in Schedule · deep sleep 40 s</text>
+      </g>
+
+      {/* States */}
+      {states.map((s) => (
+        <g transform={`translate(${s.x} ${s.y})`}>
+          <rect width={W} height={H} rx="8" class="sm-state"></rect>
+          <text x={W / 2} y="17" text-anchor="middle" class="sm-state-name">{s.id.replace("NODE_", "")}</text>
+          <text x={W / 2} y="31" text-anchor="middle" class="sm-state-sub">{s.sub}</text>
+        </g>
+      ))}
+
+      {/* A token walking the nominal loop */}
+      <circle r="5" class="sm-token">
+        <animateMotion dur="9s" repeatCount="indefinite" path="M96 70 H544 V250 H96 Z" rotate="0"></animateMotion>
+      </circle>
+
+      {/* RTC memory */}
+      <g transform="translate(20 302)">
+        <rect width="600" height="54" rx="8" class="sm-rtc"></rect>
+        <text x="12" y="18" class="sm-rtc-title">RTC memory · survives deep sleep</text>
+        {rtc.map((v, i) => (
+          <g transform={`translate(${12 + i * 116} 26)`}>
+            <rect width="108" height="20" rx="4" class="sm-rtc-var"></rect>
+            <text x="54" y="14" text-anchor="middle" class="sm-rtc-text">{v}</text>
+          </g>
+        ))}
+      </g>
+    </svg>
+  </div>
+  <figcaption class="lora-caption">
+    <strong>Figure 5.</strong> The node's six states. Deep sleep reboots the ESP32, so before each
+    sleep the node writes where it was into RTC memory. On wake-up,
+    <code>resumeFromDeepSleep()</code> reads <code>savedState</code> and resumes in
+    <code>WAIT_SLOT</code> or <code>WAIT_BEACON</code>, the only two states a node sleeps in.
+  </figcaption>
+</figure>
+
+<style>
+  .sm-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .sm-edge path {
+    fill: none;
+    stroke: var(--lora-muted);
+    stroke-width: 1.25;
+  }
+  .sm-edge-red {
+    fill: none;
+    stroke: var(--lora-collision);
+    stroke-width: 1.25;
+    stroke-dasharray: 4 3;
+  }
+  .sm-edge-label text {
+    font-size: 9.5px;
+    fill: var(--lora-muted);
+  }
+  .sm-state {
+    fill: var(--lora-panel);
+    stroke: var(--lora-ink);
+    stroke-width: 1.25;
+  }
+  .sm-state-name {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    fill: var(--lora-ink);
+  }
+  .sm-state-sub {
+    font-size: 9px;
+    fill: var(--lora-muted);
+  }
+  .sm-pill {
+    fill: var(--lora-surface);
+    stroke: var(--lora-line-strong);
+  }
+  .sm-pill-red {
+    fill: var(--lora-panel);
+    stroke: var(--lora-collision);
+    stroke-opacity: 0.6;
+  }
+  .sm-pill-text {
+    font-size: 10px;
+    font-weight: 600;
+    fill: var(--lora-ink);
+  }
+  .sm-red {
+    fill: var(--lora-collision);
+  }
+  .sm-token {
+    fill: var(--lora-beacon);
+  }
+  .sm-rtc {
+    fill: var(--lora-surface);
+  }
+  .sm-rtc-title {
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    fill: var(--lora-muted);
+  }
+  .sm-rtc-var {
+    fill: var(--lora-panel);
+    stroke: var(--lora-line-strong);
+  }
+  .sm-rtc-text {
+    font-size: 9.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    fill: var(--lora-ink);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sm-token {
+      display: none;
+    }
+  }
+</style>

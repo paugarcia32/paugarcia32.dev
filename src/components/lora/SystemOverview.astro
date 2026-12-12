@@ -1,0 +1,254 @@
+---
+import "./lora.css";
+
+// Gateway at the centre; rings are illustrative coverage bands per SF (not to scale)
+const gw = { x: 330, y: 175 };
+const rings = [
+  { sf: 7, r: 52 },
+  { sf: 8, r: 76 },
+  { sf: 9, r: 100 },
+  { sf: 10, r: 124 },
+  { sf: 11, r: 146 },
+  { sf: 12, r: 168 },
+];
+const nodes = [
+  { id: "0x01", sf: 7, x: gw.x + 40, y: gw.y + 22 },
+  { id: "0x02", sf: 9, x: gw.x - 84, y: gw.y + 46 },
+  { id: "0x03", sf: 10, x: gw.x - 86, y: gw.y - 88 },
+  { id: "0x04", sf: 12, x: gw.x + 112, y: gw.y + 118 },
+];
+---
+
+<figure class="lora lora-figure not-prose">
+  <div class="lora-card">
+    <svg
+      class="lora-overview"
+      viewBox="0 0 640 350"
+      role="img"
+      aria-labelledby="lora-overview-title lora-overview-desc"
+    >
+      <title id="lora-overview-title">System overview</title>
+      <desc id="lora-overview-desc">
+        Four ESP32 sensor nodes at different distances from an ESP32 gateway. Closer nodes use a
+        low spreading factor, distant ones a higher one. The gateway forwards data over Wi-Fi, and a
+        phone configures nodes over Bluetooth Low Energy.
+      </desc>
+
+      <defs>
+        <pattern id="lora-ov-grid" width="16" height="16" patternUnits="userSpaceOnUse">
+          <circle cx="1" cy="1" r="0.8" fill="var(--lora-line-strong)"></circle>
+        </pattern>
+        <marker id="lora-ov-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L8,4 L0,8 z" fill="var(--lora-faint)"></path>
+        </marker>
+      </defs>
+
+      <rect width="640" height="350" fill="url(#lora-ov-grid)" opacity="0.6"></rect>
+
+      {/* Coverage bands */}
+      {rings.map((ring, i) => (
+        <g>
+          <circle
+            cx={gw.x}
+            cy={gw.y}
+            r={ring.r}
+            fill="var(--lora-beacon)"
+            fill-opacity={0.07 - i * 0.008}
+            stroke="var(--lora-beacon)"
+            stroke-opacity="0.35"
+            stroke-dasharray={i === rings.length - 1 ? "0" : "2 4"}
+          ></circle>
+          <text
+            x={gw.x}
+            y={gw.y - ring.r + 11}
+            text-anchor="middle"
+            class="ov-ring-label"
+          >
+            SF{ring.sf}
+          </text>
+        </g>
+      ))}
+
+      {/* Beacon ripple */}
+      <circle cx={gw.x} cy={gw.y} r="10" fill="none" stroke="var(--lora-beacon)" stroke-width="2">
+        <animate attributeName="r" values="12;168" dur="5s" repeatCount="indefinite" begin="0s"></animate>
+        <animate attributeName="opacity" values="0.9;0" dur="5s" repeatCount="indefinite" begin="0s"></animate>
+      </circle>
+
+      {/* Uplinks from each node */}
+      {nodes.map((n, i) => (
+        <g>
+          <line
+            x1={n.x}
+            y1={n.y}
+            x2={gw.x}
+            y2={gw.y}
+            stroke="var(--lora-data)"
+            stroke-opacity="0.45"
+            stroke-dasharray="3 3"
+          ></line>
+          <circle r="3.5" fill="var(--lora-data)">
+            <animateMotion
+              dur="5s"
+              repeatCount="indefinite"
+              begin={`${1.6 + i * 0.7}s`}
+              keyPoints="0;1;1"
+              keyTimes="0;0.25;1"
+              calcMode="linear"
+              path={`M${n.x},${n.y} L${gw.x},${gw.y}`}
+            ></animateMotion>
+            <animate
+              attributeName="opacity"
+              values="0;1;1;0;0"
+              keyTimes="0;0.02;0.24;0.25;1"
+              dur="5s"
+              repeatCount="indefinite"
+              begin={`${1.6 + i * 0.7}s`}
+            ></animate>
+          </circle>
+        </g>
+      ))}
+
+      {/* Nodes */}
+      {nodes.map((n) => (
+        <g transform={`translate(${n.x} ${n.y})`}>
+          <rect x="-17" y="-11" width="34" height="22" rx="5" class="ov-chip"></rect>
+          <rect x="-9" y="-5" width="10" height="10" rx="1.5" class="ov-chip-core"></rect>
+          <path d="M5 -4 h6 M5 0 h6 M5 4 h6" class="ov-chip-pins"></path>
+          <text y="-17" text-anchor="middle" class="ov-node-label">Node {n.id}</text>
+          <text y="24" text-anchor="middle" class="ov-node-sf">SF{n.sf}</text>
+        </g>
+      ))}
+
+      {/* Gateway */}
+      <g transform={`translate(${gw.x} ${gw.y})`}>
+        <rect x="-24" y="-16" width="48" height="32" rx="7" class="ov-gw"></rect>
+        <path d="M-6 -24 L0 -16 L6 -24" class="ov-gw-antenna"></path>
+        <line x1="0" y1="-16" x2="0" y2="-30" class="ov-gw-antenna"></line>
+        <text y="4" text-anchor="middle" class="ov-gw-text">GW</text>
+      </g>
+
+      {/* Internet side */}
+      <g transform="translate(560 120)">
+        <path
+          d="M-2 22 a14 14 0 0 1 6 -26 a18 18 0 0 1 34 -4 a14 14 0 0 1 14 30 z"
+          class="ov-cloud"
+        ></path>
+        <text x="26" y="44" text-anchor="middle" class="ov-node-label">Server</text>
+      </g>
+      <path
+        d={`M${gw.x + 26} ${gw.y - 8} C 470 150, 500 130, 552 136`}
+        fill="none"
+        stroke="var(--lora-faint)"
+        stroke-width="1.25"
+        marker-end="url(#lora-ov-arrow)"
+      ></path>
+      <text x="468" y="128" class="ov-annot">Wi-Fi uplink</text>
+
+      {/* BLE provisioning */}
+      <g transform="translate(62 258)">
+        <rect x="-15" y="-26" width="30" height="52" rx="6" class="ov-phone"></rect>
+        <line x1="-5" y1="-20" x2="5" y2="-20" class="ov-chip-pins"></line>
+        <text y="42" text-anchor="middle" class="ov-node-label">Phone</text>
+      </g>
+      <path
+        d={`M80 248 C 140 240, 200 236, ${nodes[1].x - 20} ${nodes[1].y + 6}`}
+        fill="none"
+        stroke="var(--lora-schedule)"
+        stroke-width="1.25"
+        stroke-dasharray="4 3"
+        marker-end="url(#lora-ov-arrow)"
+      ></path>
+      <text x="112" y="230" class="ov-annot">BLE: Wi-Fi credentials</text>
+
+      {/* Legend */}
+      <g transform="translate(20 26)" class="ov-legend">
+        <circle cx="5" cy="0" r="4" fill="none" stroke="var(--lora-beacon)" stroke-width="2"></circle>
+        <text x="16" y="4">Beacon (SF12, broadcast)</text>
+        <circle cx="5" cy="18" r="3.5" fill="var(--lora-data)"></circle>
+        <text x="16" y="22">Data (per-node optimal SF)</text>
+      </g>
+    </svg>
+  </div>
+  <figcaption class="lora-caption">
+    <strong>Figure 1.</strong> A star network of one gateway and up to four nodes. Every node
+    hears the gateway at SF12, but sends its data at the lowest SF its link can sustain. Coverage
+    bands are illustrative, not to scale.
+  </figcaption>
+</figure>
+
+<style>
+  .lora-overview {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .ov-ring-label {
+    font-size: 9px;
+    fill: var(--lora-beacon);
+    opacity: 0.85;
+  }
+  .ov-chip {
+    fill: var(--lora-panel);
+    stroke: var(--lora-ink);
+    stroke-width: 1.25;
+  }
+  .ov-chip-core {
+    fill: var(--lora-ink);
+  }
+  .ov-chip-pins {
+    stroke: var(--lora-ink);
+    stroke-width: 1.25;
+    stroke-linecap: round;
+  }
+  .ov-node-label {
+    font-size: 10px;
+    font-weight: 600;
+    fill: var(--lora-ink);
+  }
+  .ov-node-sf {
+    font-size: 9px;
+    fill: var(--lora-data);
+    font-weight: 600;
+  }
+  .ov-gw {
+    fill: var(--lora-ink);
+  }
+  .ov-gw-text {
+    font-size: 11px;
+    font-weight: 700;
+    fill: var(--lora-panel);
+    letter-spacing: 0.08em;
+  }
+  .ov-gw-antenna {
+    fill: none;
+    stroke: var(--lora-ink);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+  .ov-cloud,
+  .ov-phone {
+    fill: var(--lora-panel);
+    stroke: var(--lora-ink);
+    stroke-width: 1.25;
+  }
+  .ov-annot {
+    font-size: 9.5px;
+    fill: var(--lora-muted);
+  }
+  .ov-legend text {
+    font-size: 9.5px;
+    fill: var(--lora-muted);
+  }
+</style>
+
+<script>
+  // SMIL ignores prefers-reduced-motion, so freeze it explicitly
+  function freezeIfReduced() {
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (const svg of document.querySelectorAll<SVGSVGElement>(".lora-overview")) {
+      svg.pauseAnimations();
+    }
+  }
+  document.addEventListener("astro:page-load", freezeIfReduced);
+</script>
