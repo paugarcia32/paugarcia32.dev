@@ -1,8 +1,8 @@
 ---
-title: "IoT Open Platform: Connectivity Solutions"
+title: "LoRa MAC Protocol for ESP32 Sensor Networks"
 description: "A LoRa MAC protocol for ESP32 sensor nodes: discovery, TDMA slots and deep sleep."
 date: "Feb 14, 2025"
-demoURL: "https://apren.upc.edu/ca/materials/2117_424891"
+demoURL: "https://apren.upc.edu/ca/activitats/2117_424891"
 repoURL: "https://github.com/paugarcia32/TFG"
 tags: ["LoRa", "IoT", "BLE", "ESP32"]
 ---
@@ -15,7 +15,7 @@ import DutyCycleComparison from "@components/lora/DutyCycleComparison.astro";
 
 ## Project Overview
 
-This is my bachelor's thesis in Telecommunications Engineering (Telematics), part of an open IoT platform for citizen science. Volunteers deploy small sensor nodes outdoors: in a park, a field or a riverbank, wherever there is something worth measuring. The nodes must run on batteries, cost little, and keep working where there is no Wi-Fi and no LoRaWAN network.
+This is my bachelor's thesis in Telecommunications Engineering (Telematics), [*IoT Open Platform: Connectivity Solutions*](https://apren.upc.edu/ca/activitats/2117_424891), part of an open IoT platform for citizen science. Volunteers deploy small sensor nodes outdoors: in a park, a field or a riverbank, wherever there is something worth measuring. The nodes must run on batteries, cost little, and keep working where there is no Wi-Fi and no LoRaWAN network.
 
 The thesis covers the connectivity layer of that platform. A node connects over Wi-Fi when it can and falls back to LoRa radio when it cannot. A phone configures it over Bluetooth Low Energy (BLE), and the settings survive reboots in non-volatile memory. Most of the work, and most of this page, goes into the part that does not come off the shelf: **a medium access protocol designed from scratch on top of raw LoRa**. It lets one ESP32 gateway collect data from up to four ESP32 nodes. Nodes discover the gateway, negotiate a private time slot and a spreading factor suited to their link, and sleep for most of every cycle, all within the European rules for the 868 MHz band.
 
