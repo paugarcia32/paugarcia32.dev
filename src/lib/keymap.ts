@@ -1,6 +1,6 @@
 // Parses a ZMK .keymap (Corne, 42 keys) into display labels per layer.
 
-export const KEYMAP_REPO = "paugarcia32/zmk-config";
+export const KEYMAP_REPO = "paugarcia32/corne-config";
 const KEYMAP_URL = `https://raw.githubusercontent.com/${KEYMAP_REPO}/HEAD/config/corne.keymap`;
 const KEY_COUNT = 42;
 
@@ -35,6 +35,15 @@ const LABELS: Record<string, string> = {
   RGUI: "gui",
   LALT: "alt",
   RALT: "alt",
+  LEFT_CONTROL: "ctrl",
+  RIGHT_CONTROL: "ctrl",
+  LEFT_SHIFT: "shift",
+  RIGHT_SHIFT: "shift",
+  LEFT_META: "gui",
+  RIGHT_META: "gui",
+  LEFT_ALT: "alt",
+  RIGHT_ALT: "alt",
+  KP_MULTIPLY: "*",
   EXCL: "!",
   AT: "@",
   HASH: "#",
@@ -82,6 +91,10 @@ export function physicalCode(zmk: string): string | undefined {
     LSHFT: "ShiftLeft",
     LGUI: "MetaLeft",
     RALT: "AltRight",
+    LEFT_CONTROL: "ControlLeft",
+    LEFT_SHIFT: "ShiftLeft",
+    LEFT_ALT: "AltLeft",
+    RIGHT_META: "MetaRight",
   }[zmk];
 }
 
@@ -110,14 +123,29 @@ function layerTitle(node: string): string {
   return node.replace(/_layer$/, "");
 }
 
+function kpKey(kc: string): Key {
+  const digit = /^N(\d)$/.exec(kc);
+  return {
+    label: LABELS[kc] ?? digit?.[1] ?? kc.toLowerCase(),
+    kind: "key",
+    zmk: kc,
+  };
+}
+
 export function parseKeymap(source: string): Layer[] {
   const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
-  const nodes = [
-    ...code.matchAll(/([\w-]+)\s*\{[^{}]*?bindings\s*=\s*<([^>]*)>/g),
-  ];
-  const names = nodes.map(([, name]) => layerTitle(name));
+  // Only layers inside the keymap node; behaviors (hold-taps etc.) also declare `bindings`.
+  const keymap = code.slice(code.search(/"zmk,keymap"/));
+  const nodes = [...keymap.matchAll(/([\w-]+)\s*\{([^{}]*)\}/g)]
+    .map(([, node, body]) => ({
+      node,
+      bindings: /bindings\s*=\s*<([^>]*)>/.exec(body)?.[1],
+      name: /display-name\s*=\s*"([^"]*)"/.exec(body)?.[1] ?? layerTitle(node),
+    }))
+    .filter((n) => n.bindings !== undefined);
+  const names = nodes.map((n) => n.name);
 
-  const layers = nodes.map(([, node, bindings]) => {
+  const layers = nodes.map(({ node, bindings = "", name }) => {
     const keys = bindings
       .split("&")
       .map((b) => b.trim().split(/\s+/))
@@ -125,15 +153,7 @@ export function parseKeymap(source: string): Layer[] {
       .map(([behavior, ...args]): Key => {
         if (behavior === "trans") return { label: "", kind: "trans" };
         if (behavior === "none") return { label: "", kind: "key" };
-        if (behavior === "kp") {
-          const kc = args[0];
-          const digit = /^N(\d)$/.exec(kc);
-          return {
-            label: LABELS[kc] ?? digit?.[1] ?? kc.toLowerCase(),
-            kind: "key",
-            zmk: kc,
-          };
-        }
+        if (behavior === "kp") return kpKey(args[0]);
         if (behavior === "mo") {
           const target = Number(args[0]);
           return {
@@ -152,6 +172,8 @@ export function parseKeymap(source: string): Layer[] {
             kind: "key",
           };
         }
+        // Hold-taps (&mt, &lt, custom home-row mods): show the tap key.
+        if (args.length === 2) return kpKey(args[1]);
         return {
           label: [behavior, ...args].join(" ").toLowerCase(),
           kind: "key",
@@ -162,7 +184,7 @@ export function parseKeymap(source: string): Layer[] {
         `Layer "${node}" has ${keys.length} keys, expected ${KEY_COUNT}`,
       );
     }
-    return { name: layerTitle(node), keys };
+    return { name, keys };
   });
 
   if (layers.length === 0) throw new Error("No layers found in keymap");
