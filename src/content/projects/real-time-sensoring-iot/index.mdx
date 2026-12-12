@@ -1,92 +1,108 @@
 ---
 title: "IoT Real-Time Sensoring"
-description: "Full stack IoT real-time sensoring system"
+description: "Light readings from an ESP32 to a phone and a Grafana dashboard, built in 36 hours."
 date: "May 4, 2024"
 repoURL: "https://github.com/CisHighLevel"
-tags: ["Python", "Flutter", "ESP32", "IoT"]
+tags: ["ESP32", "Python", "Flutter", "MongoDB", "IoT"]
 ---
-import FeatureGrid from "../../../components/FeatureGrid.astro";
-import Timeline from "../../../components/Timeline.astro";
+import Timeline from "@components/Timeline.astro";
+import gaugeHumidity from "./images/gauge-humidity.webp";
+import gaugeLight from "./images/gauge-light.webp";
+import gaugeTemperature from "./images/gauge-temperature.webp";
+import lightChart from "./images/light-chart.webp";
+
+export const gauges = [
+  { image: gaugeLight, label: "Light", alt: "Grafana panel showing 30% light" },
+  { image: gaugeTemperature, label: "Temperature", alt: "Grafana panel showing 27 degrees Celsius" },
+  { image: gaugeHumidity, label: "Humidity", alt: "Grafana panel showing 76% humidity" },
+];
+
+<figure class="not-prose">
+  <img src={lightChart.src} width={lightChart.width} height={lightChart.height} alt="Grafana chart of the light level: steady near 1,200, a jump above 2,000, a drop close to zero and back to 1,200" class="w-full rounded-2xl" />
+  <figcaption class="mt-2 text-xs text-cloud-dark dark:text-cloud-light">The light sensor in our Grafana dashboard. The clock on the axis reads three in the morning.</figcaption>
+</figure>
 
 ## Project Overview
 
-IoT Real-Time Sensoring is a full-stack application built to collect and visualize sensor data in real time. ESP32 microcontrollers read data from physical sensors and stream it to a backend, where a Flutter mobile app displays the live readings instantly.
+Change the light in the room, and a few seconds later the change shows up on a phone and on a dashboard. That was the goal our team of four set for **HackUPC 2024**, a 36-hour hackathon: take one physical measurement and carry it through every layer of a system.
 
-The project was built during **HackUPC**, a 36-hour hackathon, by a team of 4 members. The time constraint shaped every decision: fast iteration, pragmatic choices, and a clear split of responsibilities within the team.
+An ESP32 reads a light sensor and sends the value over Wi-Fi. A Python backend adds the time and stores it. A Flutter app shows the latest reading, and Grafana draws how it changes.
 
----
+We called the team **C is High Level**, which says something about how close to the hardware we expected to work.
+
+## The path of a reading
+
+```mermaid
+flowchart TD
+  L["Light sensor"] -->|"analog"| E["ESP32"]
+  E -->|"HTTP POST"| F["Flask API"]
+  F --> M[("MongoDB")]
+  M --> G["Grafana"]
+  F -->|"latest value"| A["Flutter app"]
+```
+
+Every five seconds the ESP32 samples the sensor and posts a small JSON document such as `{"value": 1200}`. The number is the raw output of the converter, which goes from 0 to 4095.
+
+The board has no clock to rely on, so the backend stamps each reading when it arrives. The app asks for the latest one every five seconds and fills a vertical bar with it.
+
+<div class="not-prose my-8 grid grid-cols-3 gap-3 sm:gap-4">
+  {gauges.map((gauge) => (
+    <figure>
+      <img src={gauge.image.src} width={gauge.image.width} height={gauge.image.height} alt={gauge.alt} loading="lazy" class="w-full rounded-lg" />
+      <figcaption class="mt-2 text-center text-xs text-cloud-dark dark:text-cloud-light">{gauge.label}</figcaption>
+    </figure>
+  ))}
+</div>
+
+Temperature and humidity have their own endpoints and panels, ready for more sensors. The firmware we published sends light only.
 
 ## My Role
 
-My main responsibility was the ESP32 firmware: reading sensor values, managing the WiFi connection, and sending data to the backend reliably within the hackathon timeframe.
+I worked on the **ESP32 firmware** with a teammate: reading the sensor, joining the Wi-Fi network and delivering each value to the server.
 
-The biggest challenge was a hardware conflict with the WiFi Arduino library — it required specific pins that were already in use by our sensors. Resolving this took a significant chunk of time during the event, but it was one of the most valuable debugging experiences of the project.
+### The pin that stopped working
 
----
+Our hardest bug looked like a broken sensor. It read light perfectly well on GPIO 2 until the sketch also used the Wi-Fi library. From then on, the sensor and the network refused to work together.
 
-## Design Process
+The reason is inside the chip. The ESP32 has two analog converters, and the Wi-Fi driver needs the second one, **ADC2**. GPIO 2 is one of its pins, so it cannot be relied on for analog readings while the radio is on. The final firmware reads the sensor on GPIO 34, which belongs to **ADC1** and works alongside Wi-Fi.
+
+It took a good part of the event to find, and moving the sensor to another pin was the easy part.
+
+## 36 hours, commit by commit
+
+The history of our repositories tells the weekend better than memory does:
 
 <Timeline
   items={[
-    {
-      title: "Step 1 — Problem Definition",
-      description: "Define the project scope for the hackathon: real-time sensor data collection and visualization, achievable within 36 hours by a team of 4.",
-    },
-    {
-      title: "Step 2 — Hardware Setup",
-      description: "Set up ESP32 microcontrollers with the target sensors and establish the data pipeline from hardware to backend.",
-    },
-    {
-      title: "Step 3 — WiFi Pin Conflict",
-      description: "Identified and resolved a critical hardware conflict: the WiFi Arduino library required pins already occupied by the sensors. Required rerouting and firmware workarounds.",
-    },
-    {
-      title: "Step 4 — Backend & Real-Time Transport",
-      description: "Built the Express.js backend to receive sensor payloads from the ESP32 and expose them to the mobile client in real time.",
-    },
-    {
-      title: "Step 5 — Mobile App",
-      description: "Developed the Flutter app to fetch and display live sensor readings, updating the UI as new data arrived from the backend.",
-    },
-    {
-      title: "Step 6 — Grafana Dashboard",
-      description: "Integrated Grafana to provide a visual dashboard of the historical and live sensor data alongside the mobile app.",
-    },
+    { title: "Friday, 22:16. First commit", description: "An empty sketch for the ESP32." },
+    { title: "Saturday, 01:54. The sensor reads light", description: "Values arrive, but only over the USB cable." },
+    { title: "Saturday, 02:48. First messages over Wi-Fi", description: "The board talks to a small TCP server, a way to test the network on its own." },
+    { title: "Saturday, 18:18. The ESP32 reaches the API", description: "HTTP replaces the TCP test, and readings start to land in the backend." },
+    { title: "Sunday, 03:03. Grafana draws the data", description: "The chart at the top of this page." },
+    { title: "Sunday, 05:26. The Flutter app", description: "Login, user profile and the live light bar." },
+    { title: "Sunday, 07:25. Last commit", description: "Visual fixes for the phone, minutes after a website to present the project." },
   ]}
 />
-
----
-
-## Features
-
-<FeatureGrid
-  columns={3}
-  items={[
-    { icon: "signal", title: "Real-Time Data", description: "Sensor readings streamed live from ESP32 to the mobile app with minimal latency." },
-    { icon: "cpu-chip", title: "ESP32 Firmware", description: "Custom firmware handling sensor reading, WiFi connectivity, and data transmission." },
-    { icon: "tv", title: "Flutter App", description: "Cross-platform mobile client displaying live sensor values as they arrive." },
-    { icon: "circle-stack", title: "Grafana Dashboard", description: "Visual dashboards for real-time and historical sensor data visualization." },
-    { icon: "bolt", title: "36-Hour Build", description: "Designed, built, and demoed during a single HackUPC hackathon weekend." },
-    { icon: "briefcase", title: "Team of 4", description: "Collaborative development with clear role separation across hardware, backend, and frontend." },
-  ]}
-/>
-
----
 
 ## Tech Stack
 
 | Layer | Technology |
 |-------|-----------|
-| Microcontroller | ESP32 (Arduino framework) |
-| Firmware language | C++ / Python |
-| Backend | Express.js (Node.js) |
+| Firmware | ESP32, C++ with the Arduino framework |
+| Backend | Python, Flask |
+| Database | MongoDB |
 | Mobile app | Flutter (Dart) |
-| Dashboards | Grafana |
+| Dashboard | Grafana |
+| Website | React, Tailwind CSS |
 
----
+## Known limits
+
+- **Real time means a few seconds.** The board sends every five seconds and the app asks every five, so a change can take about ten to appear. MQTT or WebSockets would deliver each reading as it happens.
+- **A lost reading stays lost.** If a request fails, the firmware logs the error and waits for the next turn. A small buffer on the board would cover short network drops.
+- **It only runs on one network.** The server address is written into the firmware and the app, which is quick for a demo and wrong for anything else.
 
 ## Conclusions
 
-Building a full-stack IoT system in 36 hours was as much a lesson in prioritization as it was in engineering. The hardware pin conflict with the WiFi library was a real blocker, the kind of low-level problem that doesn't show up until you're deep into integration, and solving it under time pressure made it memorable.
+With 36 hours, the right order matters more than the right tool. Getting one value from the sensor to the screen came first, and everything else was added on top of that working path.
 
-The result was a working end-to-end pipeline: physical sensors feeding real-time data through a backend into both a mobile app and Grafana dashboards. Constrained environments push you to find practical solutions fast, and this project was a clear example of that.
+It also showed me where hardware projects lose their time. The code that reads a sensor is a single line. Knowing why that line returns nonsense when the Wi-Fi turns on is the actual work.

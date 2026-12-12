@@ -50,7 +50,7 @@ Each room is a list of **waves**. A wave sets how many enemies appear, which typ
 Every enemy measures its distance to the player and picks a behaviour from three ranges:
 
 ```mermaid
-flowchart LR
+flowchart TD
   W["Wander"] -->|"closer than 12.5"| C["Chase"]
   C -->|"closer than 9.7"| S["Chase and shoot"]
   S -->|"farther than 9.7"| C
@@ -86,7 +86,7 @@ The website covers registration and login from the browser, under yet another na
 ## The backend
 
 ```mermaid
-flowchart LR
+flowchart TD
   A["Android app"] -->|"Retrofit"| API["Java REST API"]
   W["Website"] -->|"AJAX"| API
   API --> O["Our own ORM"]
