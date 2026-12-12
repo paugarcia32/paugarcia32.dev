@@ -1,21 +1,583 @@
 ---
-import { existsSync } from "node:fs";
-import { join } from "node:path";
-
-const demoPath = "/projects/pulse-notch-demo.gif";
-const hasDemo = existsSync(join(process.cwd(), "public", demoPath));
+// Interactive replica of the Pulse Notch surface. The rules follow the app:
+// indicator priority, paired icons, pages that only exist while active, and
+// completion marks that clear when the notch opens.
+const signals = [
+  { id: "event", label: "Meeting in 8 min", on: true },
+  { id: "agent", label: "Coding agent", on: true },
+  { id: "action", label: "GitHub activity", on: true },
+  { id: "quota", label: "Low AI quota", on: false },
+];
+const days = Array.from({ length: 30 }, (_, i) => i + 1);
 ---
 
-{hasDemo && (
-  <figure class="not-prose my-8">
-    <img
-      src={demoPath}
-      alt="Pulse Notch showing activity in the MacBook notch"
-      loading="lazy"
-      class="w-full rounded-lg"
-    />
-    <figcaption class="mt-2 text-center text-sm text-cloud-dark dark:text-cloud-light">
-      Pulse Notch in action
-    </figcaption>
-  </figure>
-)}
+<figure class="pn not-prose my-10" data-pulse-notch>
+  <div class="pn-screen">
+    <div class="pn-surface" data-surface>
+      <button type="button" class="pn-closed" aria-expanded="false" aria-label="Open the notch" data-open>
+        <span class="pn-side pn-left" data-side="left"></span>
+        <span class="pn-camera"></span>
+        <span class="pn-side pn-right" data-side="right"></span>
+      </button>
+
+      <div class="pn-panel" data-panel inert>
+        <div class="pn-dots">
+          {["Summary", "Calendar", "Agents", "GitHub"].map((name) => (
+            <button type="button" aria-label={`${name} page`} data-go={name.toLowerCase()} />
+          ))}
+        </div>
+
+        <section data-page="summary">
+          <div>
+            <div class="pn-head"><b class="pn-orange" data-eyebrow></b></div>
+            <div class="pn-tile pn-highlight">
+              <i class="pn-icon" data-highlight-icon></i>
+              <div><strong data-highlight-title></strong><small data-highlight-text></small></div>
+            </div>
+          </div>
+          <div>
+            <div class="pn-head"><span>Now</span><span data-running></span></div>
+            <div class="pn-tile" data-if="agent"><i class="pn-icon pn-claude"><i class="pn-orb"></i></i><div><strong>Refactor auth</strong><small>api</small></div></div>
+            <div class="pn-tile" data-if="action"><i class="pn-icon pn-orange"><svg class="pn-spin" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5" /></svg></i><div><strong>Deploy</strong><small>website</small></div></div>
+            <div class="pn-tile" data-idle><div><strong>Nothing running</strong></div></div>
+          </div>
+        </section>
+
+        <section data-page="calendar">
+          <div>
+            <div class="pn-head"><b class="pn-pink">Thursday</b></div>
+            <div class="pn-day">24</div>
+            <div class="pn-tile pn-event"><div><strong>Design review</strong><small class="pn-orange">12:36 to 13:36</small></div></div>
+          </div>
+          <div>
+            <div class="pn-head"><b class="pn-pink">September</b></div>
+            <div class="pn-month" aria-hidden="true"><span></span>{days.map((d) => <span class:list={{ "pn-today": d === 24 }}>{d}</span>)}</div>
+          </div>
+        </section>
+
+        <section data-page="agents">
+          <div>
+            <div class="pn-head"><span>Agents</span></div>
+            <div class="pn-tile" data-if="agent"><i class="pn-icon pn-claude"><i class="pn-orb"></i></i><div><strong>Refactor auth</strong><small>api · feat/auth · 5m</small></div></div>
+            <div class="pn-tile" data-unless="agent"><div><strong>No agents running</strong></div></div>
+          </div>
+          <div>
+            <div class="pn-head"><span>Limits</span><span>Remaining</span></div>
+            <div class="pn-tile pn-limit"><div><strong>Claude Code · 5h</strong><b class="pn-claude">64%</b></div><span style="--left:64%"></span></div>
+            <div class="pn-tile pn-limit"><div><strong>Codex · Week</strong><b class="pn-cyan" data-codex></b></div><span class="pn-cyan" data-codex-bar></span></div>
+          </div>
+        </section>
+
+        <section data-page="github" class="pn-single">
+          <div class="pn-head"><span>GitHub</span><span>1 open · 1 running</span></div>
+          <div class="pn-tile"><i class="pn-icon pn-orange"><svg class="pn-spin" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5" /></svg></i><div><strong>Deploy</strong><small>website · main</small></div></div>
+          <div class="pn-tile"><i class="pn-icon pn-red"><svg viewBox="0 0 24 24"><path d="M6 8v12M6 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4M18 16V9a3 3 0 0 0-3-3h-3M18 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4" /></svg></i><div><strong>Address review feedback</strong><small>website #42 · <span class="pn-red">Changes requested</span></small></div></div>
+        </section>
+      </div>
+    </div>
+    <p class="pn-hint" data-hint>Hover or tap the notch</p>
+  </div>
+
+  <div class="pn-controls" role="group" aria-label="Activity to simulate">
+    {signals.map((s) => (
+      <button type="button" aria-pressed={s.on ? "true" : "false"} data-signal={s.id}>{s.label}</button>
+    ))}
+  </div>
+  <p class="pn-status" aria-live="polite" data-status></p>
+</figure>
+
+<style is:global>
+  .pn {
+    --pn-orange: #ff9f0a;
+    --pn-pink: #ff375f;
+    --pn-claude: #ff9f0a;
+    --pn-cyan: #5ac8f5;
+    --pn-red: #ff5a50;
+    --pn-green: #30d158;
+  }
+  .pn button:focus-visible {
+    outline: 2px solid #2a94f2;
+    outline-offset: 2px;
+  }
+  .pn-screen {
+    position: relative;
+    height: 18rem;
+    border: 8px solid #0d0d0d;
+    border-radius: 1.25rem;
+    background: linear-gradient(150deg, #cfd3e6, #e9e0e6 55%, #e6c9bb);
+    overflow: hidden;
+  }
+  html.dark .pn-screen {
+    border-color: #3a3a38;
+    background: linear-gradient(150deg, #2d3350, #51445a 55%, #7a5648);
+  }
+  .pn-surface {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: var(--pn-closed, 8rem);
+    height: 1.75rem;
+    transform: translateX(-50%);
+    border-radius: 0 0 0.625rem 0.625rem;
+    background: #000;
+    color: #fff;
+    overflow: hidden;
+    transition: width 0.4s cubic-bezier(0.3, 1.2, 0.4, 1), height 0.4s cubic-bezier(0.3, 1.2, 0.4, 1), border-radius 0.4s;
+  }
+  .pn-surface[data-expanded] {
+    width: calc(100% - 1.25rem);
+    height: 15rem;
+    border-radius: 0 0 1.5rem 1.5rem;
+  }
+  .pn-closed {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    height: 1.75rem;
+    transition: opacity 0.2s;
+  }
+  .pn .pn-closed:focus-visible {
+    outline-offset: -2px;
+  }
+  .pn-surface[data-expanded] .pn-closed {
+    opacity: 0;
+    visibility: hidden;
+  }
+  .pn-camera {
+    flex: none;
+    width: 6.5rem;
+  }
+  .pn-side {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .pn-left {
+    justify-content: flex-end;
+  }
+  .pn-side > span {
+    display: flex;
+    align-items: center;
+  }
+  .pn svg {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .pn-orb {
+    position: relative;
+    display: block;
+    width: 0.9rem;
+    height: 0.9rem;
+    border: 1.5px solid color-mix(in srgb, currentColor 40%, transparent);
+    border-radius: 50%;
+    animation: pn-turn 1.6s linear infinite;
+  }
+  .pn-orb::after {
+    content: "";
+    position: absolute;
+    top: -0.2rem;
+    left: 50%;
+    width: 0.3rem;
+    height: 0.3rem;
+    border-radius: 50%;
+    background: currentColor;
+    transform: translateX(-50%);
+  }
+  .pn-spin {
+    animation: pn-turn 2.4s linear infinite;
+  }
+  @keyframes pn-turn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .pn-orange { color: var(--pn-orange); }
+  .pn-pink { color: var(--pn-pink); }
+  .pn-claude { color: var(--pn-claude); }
+  .pn-cyan { color: var(--pn-cyan); }
+  .pn-red { color: var(--pn-red); }
+  .pn-green { color: var(--pn-green); }
+  .pn-panel {
+    position: absolute;
+    inset: 0;
+    padding: 2.1rem 1.1rem 1rem;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .pn-surface[data-expanded] .pn-panel {
+    opacity: 1;
+    transition: opacity 0.25s 0.15s;
+  }
+  .pn-dots {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.75rem;
+    display: flex;
+  }
+  .pn-dots button {
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+  .pn-dots button[hidden] {
+    display: none;
+  }
+  .pn-dots button::after {
+    content: "";
+    width: 0.3rem;
+    height: 0.3rem;
+    border-radius: 50%;
+    background: #8a8a8a;
+  }
+  .pn-dots button[aria-current]::after {
+    width: 0.45rem;
+    height: 0.45rem;
+    background: #fff;
+  }
+  .pn section {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    height: 100%;
+  }
+  .pn section:not(.pn-single) > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    min-width: 0;
+  }
+  .pn section.pn-single {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .pn section[hidden],
+  .pn-tile[hidden] {
+    display: none;
+  }
+  .pn-head {
+    display: flex;
+    justify-content: space-between;
+    min-height: 1rem;
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: #a0a0a0;
+  }
+  .pn-head b,
+  .pn-head span:first-child {
+    text-transform: uppercase;
+  }
+  .pn-tile {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem;
+    border-radius: 0.625rem;
+    background: #171717;
+    min-width: 0;
+  }
+  .pn-tile > div {
+    min-width: 0;
+  }
+  .pn-tile strong,
+  .pn-tile small {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pn-tile small {
+    font-size: 0.6875rem;
+    font-weight: 400;
+    color: #a0a0a0;
+  }
+  .pn-tile small.pn-orange {
+    color: var(--pn-orange);
+  }
+  .pn-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 0.5rem;
+    background: color-mix(in srgb, currentColor 15%, transparent);
+  }
+  .pn-highlight {
+    flex: 1;
+  }
+  .pn-highlight strong {
+    font-size: 0.9375rem;
+  }
+  .pn-day {
+    font-size: 2rem;
+    font-weight: 500;
+    line-height: 1;
+  }
+  .pn-event {
+    border-left: 3px solid var(--pn-orange);
+    background: #2a1a05;
+  }
+  .pn-month {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    row-gap: 0.25rem;
+    font-size: 0.625rem;
+    line-height: 1.25rem;
+    text-align: center;
+  }
+  .pn-today {
+    justify-self: center;
+    width: 1.25rem;
+    border-radius: 50%;
+    background: var(--pn-pink);
+    font-weight: 700;
+  }
+  .pn-limit {
+    display: block;
+  }
+  .pn-limit > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.8125rem;
+  }
+  .pn-limit > span {
+    display: block;
+    height: 3px;
+    margin-top: 0.4rem;
+    border-radius: 2px;
+    background: linear-gradient(currentColor, currentColor) no-repeat #333;
+    background-size: var(--left) 100%;
+    color: var(--pn-claude);
+  }
+  .pn-limit > span.pn-cyan {
+    color: var(--pn-cyan);
+  }
+  .pn-hint {
+    position: absolute;
+    inset: auto 0 1.25rem;
+    font-size: 0.8125rem;
+    text-align: center;
+    color: #3d3d3a;
+    transition: opacity 0.2s;
+  }
+  html.dark .pn-hint {
+    color: #f0f0eb;
+  }
+  .pn-surface[data-expanded] + .pn-hint {
+    opacity: 0;
+  }
+  .pn-controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 1rem;
+  }
+  .pn-controls button {
+    padding: 0.375rem 0.75rem;
+    border: 1px solid rgba(127, 127, 127, 0.4);
+    border-radius: 999px;
+    font-size: 0.8125rem;
+  }
+  .pn-controls button[aria-pressed="true"] {
+    border-color: #191919;
+    background: #191919;
+    color: #fafaf7;
+  }
+  html.dark .pn-controls button[aria-pressed="true"] {
+    border-color: #fafaf7;
+    background: #fafaf7;
+    color: #191919;
+  }
+  .pn-status {
+    min-height: 2.5rem;
+    margin-top: 0.75rem;
+    font-size: 0.8125rem;
+    text-align: center;
+    color: #666663;
+  }
+  html.dark .pn-status {
+    color: #bfbfba;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pn-surface,
+    .pn-surface .pn-panel,
+    .pn-closed,
+    .pn-hint {
+      transition: none;
+    }
+    .pn-orb,
+    .pn-spin {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  type Signal = "event" | "agent" | "action" | "quota";
+  // Both sides of one indicator, or a single icon that can share a level with another
+  type Indicator = { left: string; right?: string; width: number };
+
+  const svg = (path: string, cls = "") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+  const calendar = svg("M4 9h16M8 3v3M16 3v3M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2");
+  const gauge = svg("M4 17a9 9 0 1 1 16 0M12 14l4-5");
+  const check = svg("M5 12l5 5 9-10");
+  const cycle = svg("M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5", "pn-spin");
+  const tint = (color: string, html: string) => `<span class="pn-${color}">${html}</span>`;
+
+  function setup(root: HTMLElement) {
+    if (root.dataset.ready) return;
+    root.dataset.ready = "1";
+    const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const $$ = <T extends HTMLElement>(s: string) => [...root.querySelectorAll<T>(s)];
+    const surface = $("[data-surface]");
+    const opener = $("[data-open]");
+    const panel = $("[data-panel]");
+    const status = $("[data-status]");
+    const on = new Set<Signal>(["event", "agent", "action"]);
+    let finished = false;
+    let page = "summary";
+
+    function indicators(): Indicator[] {
+      const list: Indicator[] = [];
+      if (on.has("quota")) list.push({ left: tint("orange", gauge), right: tint("orange", "12%"), width: 34 });
+      if (on.has("event")) list.push({ left: tint("pink", calendar), right: tint("pink", "8m"), width: 28 });
+      if (on.has("action")) list.push({ left: tint("orange", cycle), width: 16 });
+      if (on.has("agent")) list.push({ left: tint("claude", '<i class="pn-orb"></i>'), width: 16 });
+      else if (finished) list.push({ left: tint("green", check), width: 16 });
+      return list;
+    }
+
+    function render() {
+      const left: string[] = [];
+      const right: string[] = [];
+      let side = 0;
+      const list = indicators();
+      for (let i = 0; i < list.length; i++) {
+        const item = list[i];
+        const cell = (html = "") => `<span style="width:${item.width}px;justify-content:center">${html}</span>`;
+        left.unshift(cell(item.left));
+        if (item.right) right.push(cell(item.right));
+        else if (list[i + 1]) right.push(cell(list[++i].left));
+        else right.push(cell());
+        side += item.width + 8;
+      }
+      $('[data-side="left"]').innerHTML = left.join("");
+      $('[data-side="right"]').innerHTML = right.join("");
+      surface.style.setProperty("--pn-closed", `${104 + 2 * (side ? side + 10 : 0)}px`);
+
+      const active: Record<string, boolean> = {
+        summary: true,
+        calendar: on.has("event"),
+        agents: on.has("agent") || on.has("quota"),
+        github: on.has("action"),
+      };
+      if (!active[page]) page = "summary";
+      for (const el of $$("[data-page]")) el.hidden = el.dataset.page !== page;
+      for (const dot of $$("[data-go]")) {
+        dot.hidden = !active[dot.dataset.go!];
+        dot.toggleAttribute("aria-current", dot.dataset.go === page);
+      }
+      for (const el of $$("[data-if]")) el.hidden = !on.has(el.dataset.if as Signal);
+      for (const el of $$("[data-unless]")) el.hidden = on.has(el.dataset.unless as Signal);
+
+      const running = Number(on.has("agent")) + Number(on.has("action"));
+      $("[data-running]").textContent = running ? `${running} running` : "";
+      $("[data-idle]").hidden = running > 0;
+      $("[data-codex]").textContent = on.has("quota") ? "12%" : "81%";
+      $("[data-codex-bar]").style.setProperty("--left", on.has("quota") ? "12%" : "81%");
+
+      const [eyebrow, icon, color, title, text] = on.has("event")
+        ? ["Up next", calendar, "orange", "Design review", "In 8 minutes"]
+        : on.has("quota")
+          ? ["Usage", gauge, "orange", "Codex, 12% left", "Weekly limit"]
+          : ["Summary", check, "green", "All clear", "Nothing needs you"];
+      $("[data-eyebrow]").textContent = eyebrow;
+      $("[data-highlight-icon]").className = `pn-icon pn-${color}`;
+      $("[data-highlight-icon]").innerHTML = icon;
+      $("[data-highlight-title]").textContent = title;
+      $("[data-highlight-text]").textContent = text;
+    }
+
+    function open() {
+      if (surface.hasAttribute("data-expanded")) return;
+      surface.setAttribute("data-expanded", "");
+      opener.setAttribute("aria-expanded", "true");
+      panel.inert = false;
+      if (finished) {
+        finished = false;
+        status.textContent = "Opening the notch counts as having seen it, so the green mark clears.";
+        render();
+      }
+    }
+
+    function close() {
+      surface.removeAttribute("data-expanded");
+      opener.setAttribute("aria-expanded", "false");
+      panel.inert = true;
+    }
+
+    surface.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && open());
+    surface.addEventListener("pointerleave", (e) => e.pointerType === "mouse" && close());
+    opener.addEventListener("click", (e) => {
+      open();
+      // detail is 0 for keyboard activation: follow the focus into the panel
+      if (e.detail === 0) $<HTMLElement>("[data-go][aria-current]").focus();
+    });
+    $(".pn-screen").addEventListener("click", (e) => {
+      if (!surface.contains(e.target as Node)) close();
+    });
+    surface.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || !surface.hasAttribute("data-expanded")) return;
+      close();
+      opener.focus();
+    });
+    for (const dot of $$("[data-go]")) {
+      dot.addEventListener("click", () => {
+        page = dot.dataset.go!;
+        render();
+      });
+    }
+
+    const copy: Record<Signal, [string, string]> = {
+      event: ["The countdown appears next to the notch, and Calendar joins the pages.", "No event soon, so the Calendar page goes away."],
+      agent: ["An orbit in the agent's color means it is working.", "The agent finished. A green mark stays until you open the notch."],
+      action: ["The workflow is running, and GitHub joins the pages.", "Nothing running and no open pull requests, so the GitHub page goes away."],
+      quota: ["Codex dropped below 20%. Limits have top priority, so they sit closest to the notch.", "Plenty of quota left, so there is nothing to show."],
+    };
+    for (const button of $$("[data-signal]")) {
+      button.addEventListener("click", () => {
+        const signal = button.dataset.signal as Signal;
+        const active = !on.has(signal);
+        if (active) on.add(signal);
+        else on.delete(signal);
+        if (signal === "agent") finished = !active;
+        button.setAttribute("aria-pressed", String(active));
+        status.textContent = copy[signal][active ? 0 : 1];
+        close();
+        render();
+      });
+    }
+    status.textContent = "Turn activity on and off, and see how the notch reacts.";
+    render();
+  }
+
+  document.addEventListener("astro:page-load", () => {
+    for (const el of document.querySelectorAll<HTMLElement>("[data-pulse-notch]")) setup(el);
+  });
+</script>
