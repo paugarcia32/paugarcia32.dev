@@ -8,7 +8,12 @@ import Icon from "@components/Icon.astro";
 import LatestGitHubRelease from "@components/LatestGitHubRelease.astro";
 import TagList from "@components/TagList.astro";
 import PageLayout from "@layouts/PageLayout.astro";
-import { getVisibleBlog, getVisibleProjects, validateWorkReferences } from "@lib/content";
+import {
+  getVisibleBlog,
+  getVisibleProjects,
+  validateEducationReferences,
+  validateWorkReferences,
+} from "@lib/content";
 import { getContentByTag, getWorkPositionById, normalizeEntryId, readingTime } from "@lib/utils";
 
 export async function getStaticPaths() {
@@ -28,7 +33,10 @@ const { Content } = await render(project);
 const allBlog = await getVisibleBlog();
 const allProjects = await getVisibleProjects();
 const allWork = await getCollection("work");
-validateWorkReferences(await getCollection("projects"), allWork);
+const allEducation = await getCollection("education");
+const projectEntries = await getCollection("projects");
+validateWorkReferences(projectEntries, allWork);
+validateEducationReferences(projectEntries, allEducation);
 
 const relatedContent =
   project.data.tags && project.data.tags.length > 0
@@ -42,6 +50,10 @@ const relatedContent =
 const linkedPosition = project.data.workPosition
   ? getWorkPositionById(allWork, project.data.workPosition)
   : null;
+
+const linkedEducation = allEducation.find(
+  (entry) => normalizeEntryId(entry) === project.data.education,
+);
 
 // "https://github.com/<owner>/<repo>" → { owner, repo }, when latestRelease is set
 const releaseMatch =
@@ -83,6 +95,17 @@ const headerLinkClass =
             class="hover:text-slate-dark dark:hover:text-ivory-light hover:underline transition-colors"
           >
             {linkedPosition.companyName} · {linkedPosition.position.data.role}
+          </a>
+        </div>
+      )}
+      {linkedEducation && (
+        <div class="animate flex items-center gap-1.5 text-xs text-cloud-dark dark:text-cloud-light mb-2">
+          <Icon name="academic-cap" size={14} class="shrink-0" />
+          <a
+            href={`/education#${project.data.education}`}
+            class="hover:text-slate-dark dark:hover:text-ivory-light hover:underline transition-colors"
+          >
+            {linkedEducation.data.degree}
           </a>
         </div>
       )}

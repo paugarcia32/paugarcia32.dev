@@ -65,7 +65,8 @@ const SHOW_TABLE_HEADERS = false; // Toggle to show/hide column headers on homep
             <p class="animate">
               {currentPosition ? (
                 <>
-                  I am a {currentPosition.role.toLowerCase()} and network engineering graduate working at{" "}
+                  I'm a <Link href="/education#network-engineering">network engineer</Link>{" "}
+                  turned {currentPosition.role.toLowerCase()}, currently working at{" "}
                   <CompanyCard
                     company={currentPosition.company}
                     url={currentPosition.url}
@@ -80,21 +81,21 @@ const SHOW_TABLE_HEADERS = false; // Toggle to show/hide column headers on homep
                       currentPosition.company
                     )}
                   </CompanyCard>
-                  . I'm passionate about building full-stack
-                  applications and IoT projects using microcontrollers like Arduino and ESP32.
+                  .
                 </>
               ) : (
                 <>
-                  i am a software engineer and network engineer graduate based in Barcelona
-                  with over a year of professional experience. I'm passionate about building full-stack
-                  applications and IoT projects using microcontrollers like Arduino and ESP32.
+                  I'm a <Link href="/education#network-engineering">network engineer</Link>{" "}
+                  turned software engineer, based in Barcelona.
                 </>
-              )}
+              )}{" "}
+              I build backend services with TypeScript, Node.js and AWS, and I feel comfortable
+              working across the entire stack.
             </p>
             <p class="animate">
               When I'm not coding, I'm probably tinkering with new tech or working on side projects.
-              I feel comfortable working across the entire stack, from frontend to backend, and I
-              especially enjoy the challenge of making hardware and software work together seamlessly.
+              The keyboard, self-hosted services and tools I use every day are on my{" "}
+              <Link href="/setup">setup page</Link>.
             </p>
             <p class="animate">
               You can check out my projects on the{" "}

@@ -32,23 +32,24 @@ const ddmmyyyyDate = z.string().transform((val, ctx) => {
   return z.NEVER;
 });
 
+const dateEnd = z.union([ddmmyyyyDate, z.literal("Present")]);
+const endsAfterStart = (data: { dateStart: Date; dateEnd: Date | "Present" }) =>
+  data.dateEnd === "Present" || data.dateEnd >= data.dateStart;
+const endsAfterStartError = {
+  message: "End date must not precede start date",
+  path: ["dateEnd"],
+};
+
 const positionSchema = z
   .object({
     type: z.literal("position"),
     role: z.string(),
     dateStart: ddmmyyyyDate,
-    dateEnd: z.union([ddmmyyyyDate, z.literal("Present")]),
+    dateEnd,
     description: z.string(),
     tags: z.array(tagEnum).optional(),
   })
-  .refine(
-    (data) =>
-      typeof data.dateEnd === "string" || data.dateEnd >= data.dateStart,
-    {
-      message: "End date must not precede start date",
-      path: ["dateEnd"],
-    },
-  );
+  .refine(endsAfterStart, endsAfterStartError);
 
 const blog = defineCollection({
   loader: glob({ pattern: "**/index.{md,mdx}", base: "./src/content/blog" }),
@@ -75,6 +76,23 @@ const work = defineCollection({
   ]),
 });
 
+const education = defineCollection({
+  loader: glob({
+    pattern: "**/index.{md,mdx}",
+    base: "./src/content/education",
+  }),
+  schema: z
+    .object({
+      degree: z.string(),
+      institution: z.string(),
+      url: z.url().optional(),
+      dateStart: ddmmyyyyDate,
+      dateEnd,
+      grade: z.string().optional(),
+    })
+    .refine(endsAfterStart, endsAfterStartError),
+});
+
 const projects = defineCollection({
   loader: glob({
     pattern: "**/index.{md,mdx}",
@@ -94,6 +112,8 @@ const projects = defineCollection({
       .string()
       .regex(/^[a-z0-9-]+\/[a-z0-9-]+$/)
       .optional(),
+    /** Folder slug of the education entry this project was made for */
+    education: z.string().optional(),
   }),
 });
 
@@ -109,4 +129,4 @@ const services = defineCollection({
   }),
 });
 
-export const collections = { blog, work, projects, services };
+export const collections = { blog, work, education, projects, services };

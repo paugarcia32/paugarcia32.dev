@@ -36,6 +36,18 @@ async function askDate(message: string, optional = false): Promise<string> {
   });
 }
 
+async function askPeriod(currentMessage: string): Promise<{ dateStart: string; dateEnd: string }> {
+  const start = await askDate("Start date (YYYY-MM-DD):");
+  const current = await confirm({ message: currentMessage, default: false });
+  let end = "Present";
+  if (!current) {
+    end = await askDate("End date (YYYY-MM-DD):");
+    if (end < start) throw new Error("End date must not precede start date.");
+  }
+  const toContentDate = (date: string) => date.split("-").reverse().join("/");
+  return { dateStart: toContentDate(start), dateEnd: current ? end : toContentDate(end) };
+}
+
 function yaml(value: unknown): string {
   return JSON.stringify(value);
 }
@@ -77,6 +89,13 @@ async function createPostOrProject(kind: "blog" | "projects"): Promise<void> {
         choices: positions.map((value) => ({ name: value, value })),
       });
     }
+    const education = fs.readdirSync(path.join(contentDir, "education"));
+    if (education.length && await confirm({ message: "Link to an education entry?", default: false })) {
+      fields.education = await select({
+        message: "Education:",
+        choices: education.map((value) => ({ name: value, value })),
+      });
+    }
   }
 
   const extension = await select({
@@ -114,21 +133,26 @@ async function createWork(): Promise<void> {
         : "Use a unique lowercase position slug.",
   });
   const description = await input({ message: "Description:", required: true });
-  const start = await askDate("Start date (YYYY-MM-DD):");
-  const current = await confirm({ message: "Current position?", default: false });
-  let end = "Present";
-  if (!current) {
-    end = await askDate("End date (YYYY-MM-DD):");
-    if (end < start) throw new Error("End date must not precede start date.");
-  }
+  const period = await askPeriod("Current position?");
   const tags = await askTags();
-  const toWorkDate = (date: string) => date.split("-").reverse().join("/");
   writeContent(path.join(companyDir, `${slug}.md`), {
-    type: "position", role, description,
-    dateStart: toWorkDate(start),
-    dateEnd: current ? "Present" : toWorkDate(end), tags,
+    type: "position", role, description, ...period, tags,
   }, "Your work description here...");
   console.log(`Created src/content/work/${companySlug}/${slug}.md`);
+}
+
+async function createEducation(): Promise<void> {
+  const parent = path.join(contentDir, "education");
+  const degree = await input({ message: "Degree:", required: true });
+  const slug = await askSlug(parent, slugify(degree));
+  const institution = await input({ message: "Institution:", required: true });
+  const url = await input({ message: "Institution URL (optional):" });
+  const period = await askPeriod("Still studying?");
+  const grade = await input({ message: "Average grade (optional):" });
+  const directory = path.join(parent, slug);
+  fs.mkdirSync(directory);
+  writeContent(path.join(directory, "index.md"), { degree, institution, url, ...period, grade }, "Your description here...");
+  console.log(`Created src/content/education/${slug}/index.md`);
 }
 
 const kind = await select({
@@ -137,7 +161,9 @@ const kind = await select({
     { name: "Blog post", value: "blog" },
     { name: "Project", value: "projects" },
     { name: "Work position", value: "work" },
+    { name: "Education", value: "education" },
   ],
 });
 if (kind === "work") await createWork();
+else if (kind === "education") await createEducation();
 else if (kind === "blog" || kind === "projects") await createPostOrProject(kind);

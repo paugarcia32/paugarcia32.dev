@@ -21,6 +21,11 @@ export const WORK: Types.Metadata = {
   DESCRIPTION: "Where I have worked and what I have done.",
 };
 
+export const EDUCATION: Types.Metadata = {
+  TITLE: "Education",
+  DESCRIPTION: "What I have studied and the projects that came out of it.",
+};
+
 export const PROJECTS: Types.Metadata = {
   TITLE: "Projects",
   DESCRIPTION:
@@ -38,8 +43,8 @@ export const CORNE: Types.Metadata = {
 };
 
 export const HOMELAB: Types.Metadata = {
-  TITLE: "Homelab",
-  DESCRIPTION: "The Raspberry Pi 5 that runs my self-hosted services.",
+  TITLE: "Self-Hosting",
+  DESCRIPTION: "The services I self-host at home on a Raspberry Pi 5.",
 };
 
 export const SOFTWARE: Types.Metadata = {

@@ -1,7 +1,27 @@
-# Services running on the homelab, shown on /setup/homelab in this order.
+# Services running on the homelab, shown on /setup/self-hosting sorted by id.
 # Fields: name, description, url (optional, public link), repoURL (optional), tags.
 - id: hako
   name: Hako
   description: Save, organize and search links, articles, videos and PDFs. One Docker image, SQLite.
   repoURL: https://github.com/paugarcia32/hako
   tags: [docker, sqlite]
+- id: pocket-id
+  name: Pocket ID
+  description: Single sign-on with passkeys instead of passwords. Hako uses it for login.
+  repoURL: https://github.com/pocket-id/pocket-id
+  tags: [docker, oidc, passkeys]
+- id: caddy
+  name: Caddy
+  description: Reverse proxy that receives all HTTPS traffic and routes it to each service.
+  repoURL: https://github.com/caddyserver/caddy
+  tags: [docker, https]
+- id: homepage
+  name: Homepage
+  description: Dashboard with links to every service.
+  repoURL: https://github.com/gethomepage/homepage
+  tags: [docker]
+- id: degoog
+  name: Degoog
+  description: Search engine that aggregates results from other search engines.
+  repoURL: https://github.com/degoog-org/degoog
+  tags: [docker, search]

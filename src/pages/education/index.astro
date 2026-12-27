@@ -1,0 +1,80 @@
+---
+import { getCollection, render } from "astro:content";
+import Container from "@components/Container.astro";
+import Link from "@components/Link.astro";
+import WorkDuration from "@components/WorkDuration.astro";
+import { EDUCATION } from "@consts";
+import PageLayout from "@layouts/PageLayout.astro";
+import { getVisibleProjects, validateEducationReferences } from "@lib/content";
+import { dateRange, getTotalDuration, normalizeEntryId } from "@lib/utils";
+
+const education = (await getCollection("education")).sort(
+  (a, b) => b.data.dateStart.valueOf() - a.data.dateStart.valueOf(),
+);
+validateEducationReferences(await getCollection("projects"), education);
+
+const allProjects = (await getVisibleProjects()).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
+);
+---
+
+<PageLayout title={EDUCATION.TITLE} description={EDUCATION.DESCRIPTION}>
+  <Container>
+    <div class="space-y-10">
+      <h1 class="animate font-semibold text-slate-dark dark:text-ivory-light">
+        Education
+      </h1>
+      <ul class="flex flex-col space-y-8">
+        {
+          education.map(async (entry) => {
+            const { Content } = await render(entry);
+            const { degree, institution, url, dateStart, dateEnd, grade } = entry.data;
+            const slug = normalizeEntryId(entry);
+            const related = allProjects.filter((p) => p.data.education === slug);
+            return (
+              <li id={slug} class="animate">
+                <WorkDuration
+                  duration={getTotalDuration([{ dateStart, dateEnd }])}
+                  ongoingSince={dateEnd === "Present" ? dateStart : undefined}
+                />
+                <h2 class="font-semibold text-slate-dark dark:text-ivory-light">
+                  {degree}
+                </h2>
+                <div>
+                  {url ? <Link href={url} external>{institution}</Link> : institution}
+                </div>
+                <div class="text-sm opacity-75">
+                  {dateRange(dateStart, dateEnd)}
+                  {grade && <> &bull; Average grade: {grade}</>}
+                </div>
+                <article class="prose prose-sm dark:prose-invert mt-4">
+                  <Content />
+                </article>
+                {related.length > 0 && (
+                  <div class="mt-4 space-y-1.5">
+                    <h3 class="text-xs font-medium text-cloud-dark dark:text-cloud-light uppercase tracking-wide">
+                      Projects
+                    </h3>
+                    <ul class="flex flex-col gap-1">
+                      {related.map((p) => (
+                        <li>
+                          <a
+                            href={`/projects/${normalizeEntryId(p)}`}
+                            class="group flex items-center gap-1 text-sm text-cloud-dark dark:text-cloud-light hover:text-slate-dark dark:hover:text-ivory-light transition-colors"
+                          >
+                            <span class="opacity-50 group-hover:opacity-100 transition-opacity">→</span>
+                            {p.data.title}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </li>
+            );
+          })
+        }
+      </ul>
+    </div>
+  </Container>
+</PageLayout>

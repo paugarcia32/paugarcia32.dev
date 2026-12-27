@@ -73,16 +73,18 @@ Recommended extensions (in `.zed/extensions.json`):
 
 ### Content Collections
 
-Three content collections are defined in `src/content.config.ts`. Frontmatter is the single source of truth; content is discovered automatically:
+The main content collections are defined in `src/content.config.ts`. Frontmatter is the single source of truth; content is discovered automatically:
 
 1. **blog**: Blog posts with title, description, date, and optional draft flag
 2. **work**: Work experience with company, role, dateStart, and dateEnd (date or "Present")
-3. **projects**: Projects with title, description, date, optional draft, demoURL, repoURL, tags, and workPosition
+3. **projects**: Projects with title, description, date, optional draft, demoURL, repoURL, tags, workPosition, and education
+4. **education**: Studies with degree, institution, dateStart, dateEnd (date or "Present"), and optional url and grade
 
 Content files live in:
 - `src/content/blog/`
 - `src/content/work/`
 - `src/content/projects/`
+- `src/content/education/`
 
 ### Site Configuration
 
@@ -115,6 +117,7 @@ Example: `import { SITE } from "@consts";`
 - `src/pages/index.astro`: Homepage
 - `src/pages/blog/`: Blog listing and dynamic post pages
 - `src/pages/work/index.astro`: Work experience page
+- `src/pages/education/index.astro`: Education page
 - `src/pages/projects/`: Projects listing and dynamic project pages
 - `src/pages/rss.xml.ts`: RSS feed generation
 - `src/pages/robots.txt.ts`: Robots.txt generation

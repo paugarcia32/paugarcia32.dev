@@ -14,7 +14,15 @@ const year = new Date().getFullYear();
       </div>
     </div>
     <div>
-      &copy; {year} {`|`} {SITE.NAME}
+      &copy; <span id="footer-year">{year}</span> {`|`} {SITE.NAME}
     </div>
   </Container>
 </footer>
+
+<script>
+  // The page is static: refresh the year so it doesn't freeze at build time
+  document.addEventListener("astro:page-load", () => {
+    const year = document.getElementById("footer-year");
+    if (year) year.textContent = String(new Date().getFullYear());
+  });
+</script>

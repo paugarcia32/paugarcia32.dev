@@ -1,4 +1,5 @@
 import { getCollection, type CollectionEntry } from "astro:content";
+import { normalizeEntryId } from "@lib/utils";
 
 export async function getVisibleBlog(): Promise<CollectionEntry<"blog">[]> {
   return getCollection("blog", ({ data }) => !data.draft || !import.meta.env.PROD);
@@ -6,6 +7,20 @@ export async function getVisibleBlog(): Promise<CollectionEntry<"blog">[]> {
 
 export async function getVisibleProjects(): Promise<CollectionEntry<"projects">[]> {
   return getCollection("projects", ({ data }) => !data.draft || !import.meta.env.PROD);
+}
+
+export function validateEducationReferences(
+  projects: CollectionEntry<"projects">[],
+  education: CollectionEntry<"education">[],
+): void {
+  const slugs = new Set(education.map(normalizeEntryId));
+  for (const project of projects) {
+    if (project.data.education && !slugs.has(project.data.education)) {
+      throw new Error(
+        `Project ${project.id} references missing education ${project.data.education}`,
+      );
+    }
+  }
 }
 
 export function validateWorkReferences(

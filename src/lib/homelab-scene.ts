@@ -1,5 +1,5 @@
 // Stylised Raspberry Pi 5 in a case with a top-mounted fan, drawn with three.js primitives.
-// Loaded on demand by /setup/homelab so three.js never ships with any other page.
+// Loaded on demand by /setup/self-hosting so three.js never ships with any other page.
 // Units are centimetres (the board is 8.5 × 5.6 cm).
 
 import * as THREE from "three";

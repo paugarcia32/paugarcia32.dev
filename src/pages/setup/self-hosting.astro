@@ -15,10 +15,13 @@ const STATS = [
   ["Access", "LAN only"],
 ];
 
-const HARDWARE = [
-  ["Board", "Raspberry Pi 5"],
+const SERVER = [
+  ["Board", "Raspberry Pi 5, 8 GB of RAM"],
   ["Case", "Enclosed case with a top-mounted active cooler"],
-  ["Remote access", "Planned: Tailscale or Cloudflare Tunnel"],
+  ["System", "Debian 13 with Docker Compose"],
+  ["HTTPS", "Caddy, with Let's Encrypt certificates that renew automatically"],
+  ["DNS", "Cloudflare"],
+  ["Remote access", "Planned: Tailscale"],
 ];
 ---
 
@@ -29,10 +32,11 @@ const HARDWARE = [
     </div>
     <div class="mt-10 space-y-10">
       <div class="animate space-y-2">
-        <div class="font-semibold text-slate-dark dark:text-ivory-light">Homelab</div>
+        <div class="font-semibold text-slate-dark dark:text-ivory-light">{HOMELAB.TITLE}</div>
         <p class="text-sm">
-          A single Raspberry Pi 5 on my desk that runs the things I self-host. Small for now; it
-          grows one service at a time. Drag the model to look around.
+          A single Raspberry Pi 5 on my desk that runs the services I self-host: bookmarks, search,
+          a dashboard and the login and proxy behind them. Everything runs with Docker Compose and
+          is only reachable from my home network. Drag the model to look around.
         </p>
       </div>
 
@@ -98,10 +102,10 @@ const HARDWARE = [
       </div>
 
       <div class="animate space-y-4">
-        <div class="font-semibold text-slate-dark dark:text-ivory-light">Hardware</div>
+        <div class="font-semibold text-slate-dark dark:text-ivory-light">Server</div>
         <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
           {
-            HARDWARE.map(([part, detail]) => (
+            SERVER.map(([part, detail]) => (
               <>
                 <dt class="text-cloud-dark dark:text-cloud-light">{part}</dt>
                 <dd class="text-slate-dark dark:text-ivory-light">{detail}</dd>

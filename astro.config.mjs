@@ -9,6 +9,7 @@ import nanoDark from "./src/lib/shiki-theme-dark.json";
 import nanoLight from "./src/lib/shiki-theme-light.json";
 
 export default defineConfig({
+  redirects: { "/setup/homelab": "/setup/self-hosting" },
   site: "https://paugarcia32.dev",
   markdown: {
     processor: unified(),

@@ -22,6 +22,7 @@ The frontmatter in `src/content/` is the **single source of truth** for metadata
 src/content/
 ├── blog/<slug>/index.md(x)
 ├── projects/<slug>/index.md(x)
+├── education/<slug>/index.md(x)
 └── work/<company-slug>/
     ├── company.md
     └── <position-slug>.md
@@ -45,7 +46,9 @@ Post content goes here.
 
 Projects use the same fields and can also include `demoURL`, `repoURL`, and `workPosition: "company-slug/position-slug"`. A work company's `company.md` has `type: "company"`, `company`, and optional `url`, `description` and `logo`. Position files have `type: "position"`, `role`, `description`, `dateStart` and `dateEnd` in `dd/mm/yyyy` format (or `"Present"` for `dateEnd`), plus optional `tags`.
 
-Tags must be defined in `src/tags.ts`. Their values are checked by the content schema, and tag URLs must be unique. Draft posts and projects are visible in development and excluded from production pages, search and RSS. Project-to-work links are checked against real positions during the build.
+Education entries have `degree`, `institution`, `dateStart` and `dateEnd` (same format as positions), plus optional `url` and `grade`. They are listed on `/education`, which is linked from the navigation, the homepage intro and project pages. Link a project to one with `education: "education-slug"`.
+
+Tags must be defined in `src/tags.ts`. Their values are checked by the content schema, and tag URLs must be unique. Draft posts and projects are visible in development and excluded from production pages, search and RSS. Project links to work positions and education entries are checked during the build.
 
 ## Featured content
 
